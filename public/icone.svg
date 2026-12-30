@@ -1,15 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- Folha de calendário com o nome Samaúma e o dia 10 (escolha do dono, 30/12/2026: número fixo, o ícone instalado
-       não muda de dia sozinho). A folha ocupa quase todo o ícone. Os PNG saem daqui: npm run icones -->
+       não muda de dia sozinho). Margem verde de uns 12%: com menos, o canto arredondado do iPhone encosta na folha e o
+       ícone fica "estourado" (visto pelo dono no aparelho). Os PNG saem daqui: npm run icones -->
   <rect width="512" height="512" fill="#1f5a3d"/>
-  <rect x="40" y="76" width="432" height="400" rx="56" fill="#f6f7f5"/>
-  <path d="M40 132a56 56 0 0 1 56-56h320a56 56 0 0 1 56 56v60H40z" fill="#cfe3d6"/>
+  <rect x="64" y="100" width="384" height="352" rx="50" fill="#f6f7f5"/>
+  <path d="M64 150a50 50 0 0 1 50-50h284a50 50 0 0 1 50 50v52H64z" fill="#cfe3d6"/>
   <g fill="#f6f7f5" stroke="#1f5a3d" stroke-width="10">
-    <rect x="142" y="36" width="32" height="80" rx="16"/>
-    <rect x="338" y="36" width="32" height="80" rx="16"/>
+    <rect x="154" y="64" width="28" height="72" rx="14"/>
+    <rect x="330" y="64" width="28" height="72" rx="14"/>
   </g>
   <g font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif" text-anchor="middle" font-weight="700">
-    <text x="256" y="172" font-size="46" letter-spacing="7" fill="#1f5a3d">SAMAÚMA</text>
-    <text x="256" y="428" font-size="260" fill="#1b2420">10</text>
+    <text x="256" y="183" font-size="41" letter-spacing="6" fill="#1f5a3d">SAMAÚMA</text>
+    <text x="256" y="408" font-size="226" fill="#1b2420">10</text>
   </g>
 </svg>
