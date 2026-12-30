@@ -257,6 +257,19 @@ button.link { background: none; border: none; padding: 0; min-height: 0; color: 
 .nota-grade i.conf { background: color-mix(in srgb, var(--texto-3) 22%, white); }
 .nota-grade i.pend { border: 1px dashed var(--texto-3); }
 .dia-aberto { margin-top: 1.5rem; }
+/* Tela de computador: a lista do mês num cartão à direita da grade (o cartão só é montado a partir de 1360 px) */
+main:has(.cal-colunas) { max-width: 1440px; }
+.cal-colunas { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; align-items: start; }
+.lista-do-mes { position: sticky; top: 1rem; display: flex; flex-direction: column; max-height: calc(100dvh - 2rem);
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--r-cartao); overflow: hidden; }
+.lista-do-mes .topo { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding: .875rem 1rem;
+  border-bottom: 1px solid var(--borda); }
+.lista-do-mes h2 { margin: 0; font-size: 1rem; }
+.lista-do-mes .topo .sutil { font-size: .8125rem; white-space: nowrap; }
+.lista-do-mes .nada { margin: 0; padding: 1.5rem 1rem; text-align: center; }
+.lista-do-mes .linhas { overflow-y: auto; overscroll-behavior: contain; }
+.lista-do-mes .linhas > :not(:first-child) { border-top: 1px solid var(--borda); }
+.lista-do-mes .do-dia-aberto .registro { background: var(--verde-suave); }
 .dia-aberto .cabecalho { margin-bottom: .75rem; }
 .dia-aberto h2 { margin: 0; }
 @media (max-width: 700px) {

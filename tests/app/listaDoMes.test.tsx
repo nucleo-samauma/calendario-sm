@@ -1,0 +1,108 @@
+/**
+ * Calendário na tela de computador: um cartão à direita da grade lista os registros do mês mostrado (pedido do dono,
+ * 29/12/2026). Em tela estreita o cartão não existe. Dados fictícios.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NIVEL_EDICAO, NIVEL_PARCIAL, TIPO_ESCALA, TIPO_INSTRUTIVA, banco, entrarComo, reiniciarBanco } from './apoio/supabaseFalso';
+import { reiniciarFiltro } from './apoio/bancoComFiltro';
+import { clicar, definirOnline, desmontarTudo, esperar, montar, prepararNavegador } from './apoio/tela';
+import { hojeBrasil } from '../../src/dominio/datas';
+import { TELA_LARGA } from '../../src/app/useTelaLarga';
+
+vi.mock('../../src/dados/supabase', async () => ({ supabase: (await import('./apoio/bancoComFiltro')).supabaseComFiltro }));
+
+const { default: App } = await import('../../src/app/App');
+const { definirVersaoMinimaParaTeste } = await import('../../src/app/useVersaoMinima');
+const { esquecerTipos } = await import('../../src/app/cacheTipos');
+
+const linha = (n: number, tipo_id: string, data: string, titulo: string, extra: Record<string, unknown> = {}) => ({
+  id: `00000000-0000-4000-8000-0000000000a${n}`, tipo_id, data, hora: null, titulo, descricao: null, status: 'confirmado',
+  origem: 'manual', chave_geracao: null, atualizado_em: '2029-01-01T10:00:00.000000+00:00', ...extra,
+});
+
+/** Liga ou desliga a largura de computador (o jsdom não tem largura de janela). */
+function telaLarga(larga: boolean): void {
+  vi.stubGlobal('matchMedia', (consulta: string) => ({
+    matches: larga && consulta === TELA_LARGA, media: consulta, onchange: null,
+    addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,
+  }));
+}
+
+beforeEach(() => {
+  prepararNavegador();
+  definirOnline(true);
+  reiniciarBanco();
+  reiniciarFiltro();
+  localStorage.clear();
+  sessionStorage.clear();
+  esquecerTipos();
+  definirVersaoMinimaParaTeste(null);
+  banco.tabelas.registros = [
+    linha(1, TIPO_INSTRUTIVA, '2031-03-20', 'Sessão Instrutiva'),
+    linha(2, TIPO_ESCALA, '2031-03-01', 'Sessão de Escala'),
+    linha(3, TIPO_ESCALA, '2031-03-15', 'Sessão de Escala', { status: 'pendente' }),
+    // dia vizinho que aparece na grade de março, mas é de abril: fica fora da lista do mês
+    linha(4, TIPO_ESCALA, '2031-04-05', 'Escala de abril'),
+  ];
+  entrarComo(NIVEL_EDICAO);
+});
+afterEach(async () => { await desmontarTudo(); vi.restoreAllMocks(); });
+
+const cartao = () => document.querySelector('.lista-do-mes');
+const linhas = () => [...document.querySelectorAll<HTMLElement>('.lista-do-mes .registro')];
+async function abrir(): Promise<void> {
+  window.location.hash = '#/?mes=2031-03';
+  await montar(<App />);
+  await esperar(() => document.querySelectorAll('.grade .chip').length >= 3, 'os chips do mês');
+}
+
+describe('lista do mês ao lado do calendário', () => {
+  it('tela de computador: lista os registros do mês em ordem de data, sem os dias do mês vizinho', async () => {
+    telaLarga(true);
+    await abrir();
+    expect(cartao()!.querySelector('h2')!.textContent).toBe('Registros de março');
+    expect(linhas().map((l) => `${l.querySelector('.data strong')!.textContent} ${l.querySelector('.titulo')!.textContent}`))
+      .toEqual(['1 Sessão de Escala', '15 Sessão de Escala', '20 Sessão Instrutiva']);
+    expect(cartao()!.textContent).toContain('3 registros');
+    // o que ainda não foi confirmado aparece marcado, como na Lista
+    expect(linhas()[1].textContent).toContain('a confirmar');
+  });
+
+  it('clicar num registro abre o dia dele no calendário e destaca a linha', async () => {
+    telaLarga(true);
+    await abrir();
+    await clicar(linhas()[2]);
+    await esperar(() => document.querySelector('.dia-aberto') !== null, 'o dia aberto');
+    expect(document.querySelector('[data-dia="2031-03-20"]')!.className).toContain('aberto');
+    expect(document.querySelector('.lista-do-mes .do-dia-aberto .titulo')!.textContent).toBe('Sessão Instrutiva');
+  });
+
+  it('mês sem registros: o cartão diz que não há nada marcado', async () => {
+    telaLarga(true);
+    banco.tabelas.registros = [];
+    window.location.hash = '#/?mes=2031-03';
+    await montar(<App />);
+    await esperar(() => cartao()?.textContent?.includes('Nada marcado neste mês.') === true, 'o aviso de mês vazio');
+    expect(linhas()).toHaveLength(0);
+  });
+
+  it('quem só visualiza também vê o cartão, e clicar só abre o dia', async () => {
+    telaLarga(true);
+    entrarComo(NIVEL_PARCIAL);
+    // o perfil tem horizonte: os registros ficam em hoje, que está sempre liberado
+    banco.tabelas.registros = banco.tabelas.registros.slice(0, 2).map((r) => ({ ...r, data: hojeBrasil() }));
+    window.location.hash = '#/';
+    await montar(<App />);
+    await esperar(() => linhas().length === 2, 'as linhas do cartão');
+    // sem permissão de edição a linha continua abrindo o dia (não leva ao formulário)
+    await clicar(linhas()[0]);
+    await esperar(() => document.querySelector('.dia-aberto') !== null, 'o dia aberto');
+    expect(window.location.hash).not.toContain('registrar');
+  });
+
+  it('tela estreita (celular): o cartão não aparece', async () => {
+    telaLarga(false);
+    await abrir();
+    expect(cartao()).toBeNull();
+  });
+});

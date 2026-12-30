@@ -11,6 +11,8 @@ import BuscaRegistros from '../componentes/BuscaRegistros';
 import FolhaFiltros from '../componentes/FolhaFiltros';
 import OfertaBiometria from '../componentes/OfertaBiometria';
 import ListaOrdenavel from '../componentes/ListaOrdenavel';
+import ListaDoMes from '../componentes/ListaDoMes';
+import { useTelaLarga } from '../useTelaLarga';
 import { useSessao } from '../sessao';
 import { useDadosCalendario } from '../useDadosCalendario';
 import { useOnline, useOrdemDoDia } from '../useOrdemDoDia';
@@ -243,6 +245,9 @@ export default function Calendario() {
     cancelar: () => { avisouFixo.current = false; cancelar(); },
     pedir: (r) => setSeletor(r),
   } : undefined;
+  // tela de computador: os registros do mês ao lado da grade, na ordem e com os filtros dela (só os dias do próprio mês)
+  const telaLarga = useTelaLarga();
+  const doMes = useMemo(() => diasDoMes.flatMap((d) => porDia.get(d) ?? []), [diasDoMes, porDia]);
   const sobreAgora = arrasto?.sobre ? arrasto.resultados.get(arrasto.sobre) : undefined;
 
   const escolherDaBusca = (r: Registro) => {
@@ -309,7 +314,8 @@ export default function Calendario() {
           <p>Este mês fica disponível a partir de {dataComAno(disponivelEm(ano, mes, nivel.horizonte_meses))}.</p>
         </div>
       ) : (
-        <>
+        <div className={telaLarga ? 'cal-colunas' : undefined}>
+          <div className="cal-principal">
           {erroMover && <p className="erro" role="alert">{erroMover}</p>}
           <div ref={gradeRef} className={`grade${arrasto ? ' movendo' : ''}`} role="group" aria-label={`${NOMES_MESES[mes - 1]} de ${ano}`} aria-busy={carregando}>
             {ORDEM_SEMANA.map((d) => <div key={d} className="semana" aria-hidden>{DIAS_SEMANA_CURTOS[d]}</div>)}
@@ -378,7 +384,12 @@ export default function Calendario() {
                 )}
             </div>
           )}
-        </>
+          </div>
+          {telaLarga && (
+            <ListaDoMes nomeDoMes={NOMES_MESES[mes - 1]} registros={doMes} porTipo={porTipo} diaAberto={diaAberto}
+              carregando={carregando} aoEscolher={(r) => mostrar({ ano, mes }, r.data)} />
+          )}
+        </div>
       )}
       {arrasto && (
         <div className={`fantasma-arrasto${sobreAgora ? ` ${sobreAgora.estado}` : ''}`} aria-hidden
