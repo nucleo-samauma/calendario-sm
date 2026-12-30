@@ -42,6 +42,9 @@ test('celular: escolher o mês e o ano, e deslizar a grade', async ({ page }) =>
   await expect(ano).toHaveValue('2028');
   // deslizar não abre o dia; tocar abre
   await expect(page.locator('.dia-aberto')).toHaveCount(0);
+  // a pausa de quem tira o dedo e toca de novo: colado no fim do deslize (dezenas de milissegundos, só uma máquina
+  // consegue) o navegador do GitHub (Linux) não entrega o toque como clique
+  await page.waitForTimeout(600);
   await page.locator('.grade [data-dia="2028-08-15"]').tap();
   await expect(page.locator('.dia-aberto')).toBeVisible();
   await page.goto('#/?mes=2027-01', { waitUntil: 'domcontentloaded' });

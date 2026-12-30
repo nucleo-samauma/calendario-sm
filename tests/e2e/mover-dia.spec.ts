@@ -114,6 +114,9 @@ test.describe('celular (375 px, toque)', () => {
     // 1) dentro da lista a alça continua reordenando
     const alcaB1 = page.getByRole('button', { name: `Mudar a ordem de ${B1}, 1º de 2` });
     const alcaB2 = page.getByRole('button', { name: `Mudar a ordem de ${B2}, 2º de 2` });
+    // a lista do dia pode ficar abaixo da dobra ou atrás da barra do pé (no GitHub as letras são mais altas):
+    // o dedo só alcança o que está à vista, então a alça vai para o meio da tela
+    await alcaB2.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const fim = await alcaB2.boundingBox();
     await arrastarComDedo(page, await centro(alcaB1), { x: fim!.x + fim!.width / 2, y: fim!.y + fim!.height - 4 });
     await expect(titulosDoDia(page)).toHaveText([B2, B1]);
@@ -124,8 +127,11 @@ test.describe('celular (375 px, toque)', () => {
 
     // 2) para fora da lista, sobre a grade: muda de dia
     const alca = page.getByRole('button', { name: `Mudar a ordem de ${B1}, 2º de 2` });
-    // a barra de navegação do celular cobre o pé da tela: rola um pouco, para a alça e a célula ficarem à vista
-    await page.evaluate(() => window.scrollBy(0, 220));
+    // a alça e a célula de destino precisam estar à vista ao mesmo tempo, e a barra do pé cobre o fim da tela:
+    // a célula vai para o topo, e a alça tem de ficar acima da barra
+    await celula(page, DESTINO_B).evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 12));
+    const caixaDaAlca = (await alca.boundingBox())!;
+    expect(caixaDaAlca.y + caixaDaAlca.height).toBeLessThan(812 - 80);
     await arrastarComDedo(page, await centro(alca), await centro(celula(page, DESTINO_B)));
     const dialogo = page.getByRole('dialog');
     await expect(dialogo.getByRole('heading', {
