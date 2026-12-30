@@ -5,18 +5,21 @@ on:
   workflow_dispatch:
     inputs:
       ensaio:
-        description: 'Ensaio da migração: só simula (dry-run) no banco de produção, depois da sua aprovação. Não testa, não publica e não aplica nada.'
+        description: 'Ensaio da migração: só simula (dry-run) no banco de produção, depois da sua aprovação. Não testa, não publica e não aplica nada. Desmarcado: roda os testes de banco e de tela e publica.'
         type: boolean
         default: false
 # Só push em main e disparo manual: não há gatilho de pull request, então código de fork nunca vê os segredos.
 permissions:
   contents: read
 jobs:
-  # Testes de banco (integração) e de tela (e2e) contra o projeto de TESTES do Supabase. Barram a publicação.
+  # Testes de banco (integração) e de tela (e2e) contra o projeto de TESTES do Supabase.
+  # NÃO barram mais a publicação (decisão do dono, 30/12/2026): esses testes rodam na máquina de quem desenvolve ANTES
+  # do push, e a publicação não espera por eles. Aqui só rodam no disparo manual (Actions → Deploy → Run workflow,
+  # sem marcar `ensaio`), para quem quiser conferir pelo GitHub.
   testes:
     # proteção extra caso alguém acrescente um gatilho de pull request: a chave service_role não pode ir para fork
     # no ensaio da migração (disparo manual com `ensaio` marcado) nada disto roda: só o job `ensaio-migracao`
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.ensaio != true)
+    if: github.event_name == 'workflow_dispatch' && inputs.ensaio != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Uma execução por vez no banco de testes (os testes criam e apagam dados, e o cadastro tem limite por hora).
@@ -75,7 +78,7 @@ jobs:
         if: always()
         run: rm -f .env.test
 
-  # Roda ao mesmo tempo que `testes` (não depende deles): a publicação espera os dois, então nada sai sem os testes.
+  # O que barra a publicação: revisão do código, tipos, testes sem banco (unidade e telas com jsdom) e o build.
   build:
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.ensaio != true)
     runs-on: ubuntu-latest
@@ -99,8 +102,8 @@ jobs:
         with: { path: dist }
 
   deploy:
-    needs: [testes, build]
-    if: ${{ success() && needs.testes.result == 'success' && needs.build.result == 'success' }}
+    needs: [build]
+    if: ${{ success() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -141,15 +144,15 @@ jobs:
           echo "Migração de produção pendente; a automática está desligada (variável MIGRACAO_AUTOMATICA)." >> "$GITHUB_STEP_SUMMARY"
 
   # Só roda quando há migração por aplicar (ou quando não deu para saber), só em `main`, e só se TUDO antes passou
-  # (testes, build, publicação). O environment `banco-de-producao` exige a aprovação do dono no GitHub, e é só nele
+  # (build, publicação). O environment `banco-de-producao` exige a aprovação do dono no GitHub, e é só nele
   # que ficam SUPABASE_ACCESS_TOKEN e SUPABASE_DB_PASSWORD: sem aprovação, nenhum job lê essas credenciais.
   migrar-producao:
-    needs: [testes, build, deploy, migracoes-pendentes]
+    needs: [build, deploy, migracoes-pendentes]
     # success() já exige que os jobs de `needs` tenham passado; os `result` repetem isso por extenso, para a regra
-    # não depender de como o GitHub trata job pulado: se os testes falharem ou forem pulados, este job não roda.
+    # não depender de como o GitHub trata job pulado: se o build ou a publicação falharem, este job não roda.
     if: >-
       ${{ success() && github.ref == 'refs/heads/main' && inputs.ensaio != true && vars.MIGRACAO_AUTOMATICA == 'sim'
-      && needs.testes.result == 'success' && needs.build.result == 'success'
+      && needs.build.result == 'success'
       && needs.deploy.result == 'success' && needs.migracoes-pendentes.result == 'success'
       && (needs.migracoes-pendentes.outputs.pendentes == 'sim' || needs.migracoes-pendentes.outputs.pendentes == 'nao-sei') }}
     runs-on: ubuntu-latest

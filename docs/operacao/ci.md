@@ -1,10 +1,16 @@
 # Publicação automática (CI)
 
 ## O que roda a cada push em `main` (`.github/workflows/deploy.yml`)
-Três etapas em fila publicam o app; se uma falha, as seguintes não rodam e nada é publicado. Depois vêm duas etapas do banco de produção.
+Duas etapas em fila publicam o app (`build` e `deploy`); se o build falha, nada é publicado. Depois vêm duas etapas do banco de produção.
 Disparado à mão com **ensaio** marcado, nada disso roda: só o ensaio da migração (mais abaixo).
 
-### 1. `testes`: banco e telas, contra o projeto de testes
+**Os testes de banco e de tela não barram mais a publicação** (decisão do dono, 30/12/2026). Eles rodam na máquina de
+quem desenvolve, ANTES do push (`npm run test:integracao` e `npm run test:e2e -- --workers=1`), e a publicação não
+espera por eles: sai em uns 3 minutos em vez de 12. O que isso tira: se algo passar na máquina e quebrar só no
+GitHub, ninguém é barrado. Para conferir pelo GitHub, dispare à mão: Actions → Deploy → **Run workflow** sem marcar
+`ensaio` (roda a etapa `testes` e publica de novo, sem esperar por ela).
+
+### 1. `testes`: banco e telas, contra o projeto de testes (só no disparo manual)
 Usa o projeto `calendario-mr-dev`, nunca o de produção.
 1. Monta o `.env.test` com os segredos `TEST_SUPABASE_URL`, `TEST_SUPABASE_ANON_KEY` e
    `TEST_SUPABASE_SERVICE_ROLE_KEY`. Os valores não aparecem no log. Se faltar algum, ou se a URL de teste
@@ -26,8 +32,7 @@ Cuidados que já estão no workflow:
 - O `.env.test` existe só nesta etapa. O build de produção roda em outra máquina, só com as chaves de produção.
 
 ### 2. `build`: código, testes sem banco e build
-Roda ao mesmo tempo que `testes`, para a publicação sair uns 3 minutos mais cedo. A etapa `deploy` espera as
-duas e só publica se ambas passarem.
+É o que barra a publicação: a etapa `deploy` só publica se esta passar.
 
 1. `npx oxlint src`: revisão automática do código. Avisos aparecem no log e não barram; erros barram.
 2. `npx tsc --noEmit -p tsconfig.app.json`: checagem de tipos.
@@ -56,7 +61,7 @@ do Supabase não fica sabendo). Por isso a etapa 5 sempre simula antes de aplica
 
 ### 5. `migrar-producao`: aplica, com a sua aprovação
 Só aparece quando a migração automática está **ligada** (variável `MIGRACAO_AUTOMATICA` igual a `sim`; ver "Ligar a
-migração automática"), a etapa 4 disse "há migração" ou "não consegui conferir", só em `main`, e só se os testes, o
+migração automática"), a etapa 4 disse "há migração" ou "não consegui conferir", só em `main`, e só se o
 build e a publicação passaram. Fica parada em **Waiting** até o dono aprovar: Actions → a execução → **Review
 deployments** → marcar `banco-de-producao` → **Approve and deploy**.
 
@@ -105,7 +110,7 @@ O que fazer:
 3. Se foi falha de conexão ou de senha (nada a ver com o SQL): Actions → a execução → **Re-run failed jobs** →
    aprovar de novo. A ferramenta só aplica o que falta; o que já entrou não é repetido.
 4. Se foi erro no SQL: corrigir o arquivo da migração que falhou (ela não entrou, então pode ser editada), aplicar no
-   banco de testes, enviar para `main`. A execução nova testa, publica e oferece a migração de novo.
+   banco de testes, enviar para `main`. A execução nova publica e oferece a migração de novo.
 5. Em último caso, à mão, como em `supabase.md` (`supabase db push --remote`, com `--dry-run` antes).
 
 Dois casos que parecem erro e não são:
@@ -133,9 +138,9 @@ Os dois últimos precisam do `.env.test` local (ver `supabase.md`). Só as telas
 A ordem é esta, e é a mesma de `versao.md`:
 
 1. Aplicar a migração no projeto de **testes** (`calendario-mr-dev`), à mão, com `supabase db push --remote`
-   (o `--remote` é obrigatório: sem ele a CLI mira um banco local; ver `supabase.md`). Sem isso a etapa `testes`
-   falha, porque o código novo roda contra o banco antigo.
-2. Enviar o código para `main`. O CI testa e **publica o app**.
+   (o `--remote` é obrigatório: sem ele a CLI mira um banco local; ver `supabase.md`). Sem isso os testes
+   de banco e de tela (rodados na máquina, antes do push) falham, porque o código novo roda contra o banco antigo.
+2. Rodar os testes na máquina e enviar o código para `main`. O CI **publica o app**.
 3. Aprovar a etapa `migrar-producao` no GitHub (ou, sem os segredos do environment, aplicar à mão como em `supabase.md`).
 
 O app vai primeiro porque o app instalado no celular pode ficar dias na versão antiga: se o banco mudar antes,
@@ -215,6 +220,7 @@ A aprovação vem do environment `banco-de-producao`, que tem o dono como reviso
   mesmo prefixo no projeto de testes. Não atrapalham as próximas execuções; apagar pelo painel quando quiser.
 
 ## Ainda manual
+- Rodar os testes de banco e de tela na máquina, antes do push (o GitHub não barra mais por eles).
 - Aplicar as migrações no projeto de testes, antes do push.
 - Aprovar a migração da produção (e, na primeira vez, cadastrar os dois segredos do environment e rodar o ensaio).
 - Testar no iPhone com o app instalado (área segura, teclado, "Nova versão disponível").
