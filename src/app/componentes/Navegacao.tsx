@@ -20,7 +20,8 @@ function usePendentes(ativo: boolean): number | null {
   return ativo ? n : null;
 }
 
-export default function Navegacao() {
+/** Os links das abas (com o selo de pendentes). Usados na barra do app e na gaveta "Menu" do Calendário deitado. */
+export function AbasDeNavegacao() {
   const { editor } = useSessao();
   const pendentes = usePendentes(editor);
   const abas: { para: string; rotulo: string; Icone: LucideIcon; selo?: number | null }[] = [
@@ -35,11 +36,7 @@ export default function Navegacao() {
     ]),
   ];
   return (
-    <nav className="navegacao" aria-label="Principal">
-      <div className="marca">
-        <img src={`${import.meta.env.BASE_URL}icone.svg`} alt="" width={28} height={28} />
-        <span><strong>Calendário Samaúma</strong><span>Núcleo Samaúma</span></span>
-      </div>
+    <>
       {abas.map(({ para, rotulo, Icone, selo }) => (
         <NavLink key={para} to={para} end={para === '/'}
           aria-label={selo ? `${rotulo}, ${selo} ${selo === 1 ? 'pendente' : 'pendentes'}` : undefined}>
@@ -50,6 +47,18 @@ export default function Navegacao() {
           <span>{rotulo}</span>
         </NavLink>
       ))}
+    </>
+  );
+}
+
+export default function Navegacao() {
+  return (
+    <nav className="navegacao" aria-label="Principal">
+      <div className="marca">
+        <img src={`${import.meta.env.BASE_URL}icone.svg`} alt="" width={28} height={28} />
+        <span><strong>Calendário Samaúma</strong><span>Núcleo Samaúma</span></span>
+      </div>
+      <AbasDeNavegacao />
     </nav>
   );
 }

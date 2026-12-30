@@ -7,7 +7,7 @@ import { NIVEL_EDICAO, NIVEL_PARCIAL, TIPO_ESCALA, TIPO_INSTRUTIVA, TIPO_LUA, ba
 import { reiniciarFiltro } from './apoio/bancoComFiltro';
 import { botao, clicar, definirOnline, desmontarTudo, esperar, montar, prepararNavegador } from './apoio/tela';
 import { hojeBrasil } from '../../src/dominio/datas';
-import { TELA_LARGA } from '../../src/app/useTelaLarga';
+import { TELA_DEITADA, TELA_DE_CELULAR, TELA_LARGA } from '../../src/app/useTelaLarga';
 
 vi.mock('../../src/dados/supabase', async () => ({ supabase: (await import('./apoio/bancoComFiltro')).supabaseComFiltro }));
 
@@ -24,6 +24,14 @@ const linha = (n: number, tipo_id: string, data: string, titulo: string, extra: 
 function telaLarga(larga: boolean): void {
   vi.stubGlobal('matchMedia', (consulta: string) => ({
     matches: larga && consulta === TELA_LARGA, media: consulta, onchange: null,
+    addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,
+  }));
+}
+
+/** Um celular: em pé (só a largura de celular) ou deitado (a consulta de paisagem baixa). */
+function celular(posicao: 'em-pe' | 'deitado'): void {
+  vi.stubGlobal('matchMedia', (consulta: string) => ({
+    matches: consulta === (posicao === 'deitado' ? TELA_DEITADA : TELA_DE_CELULAR), media: consulta, onchange: null,
     addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,
   }));
 }
@@ -130,5 +138,74 @@ describe('lista do mês ao lado do calendário', () => {
     telaLarga(false);
     await abrir();
     expect(cartao()).toBeNull();
+  });
+});
+
+/** Pedido do dono, 30/12/2026: no celular a lista do mês vem embaixo da grade; deitado, ao lado, em gavetas com o menu. */
+describe('lista do mês no celular', () => {
+  const abrirNoCelular = async () => {
+    window.location.hash = '#/?mes=2031-03';
+    await montar(<App />);
+    await esperar(() => linhas().length === 4, 'a lista do mês');
+  };
+
+  it('em pé: a lista vem depois da grade, com o filtro, e saem a dica de deslizar e a legenda', async () => {
+    celular('em-pe');
+    await abrirNoCelular();
+    const grade = document.querySelector('.grade')!;
+    expect(grade.compareDocumentPosition(cartao()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector('.cal-embaixo')).not.toBeNull();
+    expect(document.querySelector('.gavetas')).toBeNull();
+    expect(document.body.textContent).not.toContain('Deslize para os lados');
+    expect(document.querySelector('.nota-grade')).toBeNull();
+    await clicar(botao('Informação'));
+    expect(linhas().map((l) => l.querySelector('.titulo')!.textContent)).toEqual(['Lua Nova']);
+    // a barra de navegação do app continua
+    expect(document.querySelector('nav.navegacao')).not.toBeNull();
+  });
+
+  it('em pé: abrir um dia mostra o dia entre a grade e a lista do mês', async () => {
+    celular('em-pe');
+    await abrirNoCelular();
+    await clicar(document.querySelector<HTMLElement>('.grade [data-dia="2031-03-20"]')!);
+    await esperar(() => document.querySelector('.dia-aberto') !== null, 'o dia aberto');
+    const dia = document.querySelector('.dia-aberto')!;
+    expect(dia.compareDocumentPosition(cartao()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(linhas().length).toBe(4);
+  });
+
+  it('deitado: duas gavetas; a dos registros abre primeiro, a do menu troca com ela e as duas continuam à vista', async () => {
+    celular('deitado');
+    await abrirNoCelular();
+    const gavetas = document.querySelector('.gavetas')!;
+    const topos = () => [...gavetas.querySelectorAll<HTMLButtonElement>('.gaveta-topo')];
+    expect(topos().map((b) => `${b.textContent!.trim()}|${b.getAttribute('aria-expanded')}`))
+      .toEqual(['Menu|false', 'Registros de março 4|true']);
+    expect(gavetas.querySelector('.lista-do-mes')).not.toBeNull();
+    expect(gavetas.querySelector('.gaveta-menu')).toBeNull();
+    // deitado também é celular: título com escolha de mês e ano, sem setas
+    expect(document.querySelector('h1 select[aria-label="Mês"]')).not.toBeNull();
+    expect(document.querySelector('button[aria-label="Próximo mês"]')).toBeNull();
+
+    await clicar(topos()[0]);
+    expect(topos().map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'false']);
+    expect(gavetas.querySelector('.lista-do-mes')).toBeNull();
+    expect([...gavetas.querySelectorAll('.gaveta-menu a')].map((a) => a.lastElementChild!.textContent))
+      .toEqual(['Calendário', 'Lista', 'Registrar', 'Premissas', 'Mais']);
+    expect(gavetas.querySelector('.gaveta-menu a.active')!.textContent).toBe('Calendário');
+
+    // tocar num dia com o menu aberto traz de volta a gaveta dos registros, com o dia em cima da lista
+    await clicar(document.querySelector<HTMLElement>('.grade [data-dia="2031-03-20"]')!);
+    await esperar(() => gavetas.querySelector('.dia-aberto') !== null, 'o dia aberto na gaveta');
+    expect(topos().map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
+    expect(gavetas.querySelector('.dia-aberto h2')!.textContent).toContain('20/03');
+    expect(linhas().length).toBe(4);
+
+    // pelo menu da gaveta vai-se às outras telas, onde volta a barra do app
+    await clicar(topos()[0]);
+    await clicar([...gavetas.querySelectorAll<HTMLElement>('.gaveta-menu a')].find((a) => a.textContent === 'Lista')!);
+    await esperar(() => window.location.hash.startsWith('#/lista'), 'a tela Lista');
+    expect(document.querySelector('.gavetas')).toBeNull();
+    expect(document.querySelector('nav.navegacao')).not.toBeNull();
   });
 });

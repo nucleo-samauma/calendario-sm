@@ -96,7 +96,6 @@ describe('escolha de mês e de ano no celular', () => {
     await abrir();
     // no celular não há setas
     expect(document.querySelector('button[aria-label="Próximo mês"]')).toBeNull();
-    expect(document.body.textContent).toContain('Deslize para os lados para mudar de mês');
     await deslizar(200, 300, 320, 310);
     expect(window.location.hash).toContain('mes=2031-02');
     await deslizar(320, 300, 200, 290);
@@ -114,11 +113,10 @@ describe('escolha de mês e de ano no celular', () => {
     expect(window.location.hash).toContain('mes=2030-04');
   });
 
-  it('no computador o título continua texto, com as setas e sem a dica de deslizar', async () => {
+  it('no computador o título continua texto, com as setas', async () => {
     largura(false);
     await abrir();
     expect(document.querySelector('button[aria-label="Próximo mês"]')).not.toBeNull();
-    expect(document.body.textContent).not.toContain('Deslize para os lados');
   });
 
   it('no computador o título continua texto, sem campos', async () => {

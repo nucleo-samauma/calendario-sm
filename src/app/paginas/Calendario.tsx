@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ListFilter, Lock, Plus, Search } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ListFilter, Lock, Plus, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as EventoPonteiro } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { disponivelEm, limiteVisivel, mesBloqueado, tiposVisiveis } from '../../dominio/acesso';
@@ -12,7 +12,8 @@ import FolhaFiltros from '../componentes/FolhaFiltros';
 import OfertaBiometria from '../componentes/OfertaBiometria';
 import ListaOrdenavel from '../componentes/ListaOrdenavel';
 import ListaDoMes from '../componentes/ListaDoMes';
-import { useTelaDeCelular, useTelaLarga } from '../useTelaLarga';
+import { useCelularDeitado, useTelaDeCelular, useTelaLarga } from '../useTelaLarga';
+import { AbasDeNavegacao } from '../componentes/Navegacao';
 import { useSessao } from '../sessao';
 import { useDadosCalendario } from '../useDadosCalendario';
 import { useOnline, useOrdemDoDia } from '../useOrdemDoDia';
@@ -292,7 +293,11 @@ export default function Calendario() {
   }, [rolarParaDia, diaAberto]);
 
   // o topo (título, busca, filtros, troca de mês): na tela de computador fica só sobre a grade, não sobre a lista do mês
-  const celular = useTelaDeCelular();
+  // celular deitado: a grade à esquerda e, à direita, duas gavetas (pedido do dono, 30/12/2026): o menu e os
+  // registros do mês. Uma abre, a outra recolhe e continua à vista para trocar.
+  const deitado = useCelularDeitado();
+  const celular = useTelaDeCelular() || deitado;
+  const [gaveta, setGaveta] = useState<'menu' | 'lista'>('lista');
   // os anos da escolha: de 3 antes a 5 depois de hoje, e sempre o ano que está na tela
   const anoDeHoje = deISO(hoje).ano;
   const anosDaEscolha = useMemo(() => {
@@ -349,64 +354,11 @@ export default function Calendario() {
     </>
   );
 
-  return (
-    <section>
-      <OfertaBiometria />
-      {semGrade && topo}
-      {semGrade ? (
-        <div className="vazio">
-          <Lock aria-hidden size={20} />
-          <p>Este mês fica disponível a partir de {dataComAno(disponivelEm(ano, mes, nivel!.horizonte_meses!))}.</p>
-        </div>
-      ) : (
-        <div className={telaLarga ? 'cal-colunas' : undefined}>
-          <div className="cal-topo">
-            {topo}
-            {erroMover && <p className="erro" role="alert">{erroMover}</p>}
-          </div>
-          <div ref={gradeRef} className={`grade${arrasto ? ' movendo' : ''}`} onPointerDown={comecarDeslize} onPointerUp={terminarDeslize}
-            onPointerCancel={() => { toque.current = null; }} role="group" aria-label={`${NOMES_MESES[mes - 1]} de ${ano}`} aria-busy={carregando}>
-            {ORDEM_SEMANA.map((d) => <div key={d} className="semana" aria-hidden>{DIAS_SEMANA_CURTOS[d]}</div>)}
-            {grade.flat().map((data) => {
-              const regs = porDia.get(data) ?? [];
-              const { dia, mes: m } = deISO(data);
-              const ds = diaDaSemana(data);
-              const classes = ['dia', m !== mes && 'fora', data === hoje && 'hoje', (ds === 0 || ds === 6) && 'fim-de-semana',
-                data === diaAberto && 'aberto', alemDoLimite(data) && 'indisponivel',
-                arrasto && `alvo-${arrasto.resultados.get(data)?.estado ?? 'fora'}`, arrasto?.sobre === data && 'sob-ponteiro']
-                .filter(Boolean).join(' ');
-              return (
-                <button type="button" key={data} data-dia={data} className={classes} aria-pressed={data === diaAberto}
-                  aria-label={`${formatarDataCurta(data)}${data === hoje ? ', hoje' : ''}${regs.length ? `, ${plural(regs.length, 'registro')}` : ''}${alemDoLimite(data) ? ', ainda não disponível' : ''}`}
-                  onClick={() => { if (!ignorarClique.current) mostrar({ ano, mes }, data === diaAberto ? null : data); }}>
-                  <span className="numero" aria-hidden>{dia}</span>
-                  {regs.map((r) => {
-                    const t = porTipo.get(r.tipo_id);
-                    const info = t?.categoria === 'informacao';
-                    const arrastavel = movivel(r);
-                    return (
-                      <span key={r.id} aria-hidden className={`chip${info ? ' info' : ''}${classificar(t, r.origem).endsWith('_sessao') ? ' sessao' : ''}${ehPendente(r) ? ' pendente' : ''}${arrastavel ? ' arrastavel' : ''}${arrasto?.registro.id === r.id ? ' em-arrasto' : ''}`}
-                        style={cor(corDoRegistro(r, t))} title={arrastavel ? `${r.titulo} (arraste para outro dia)` : r.titulo}
-                        onPointerDown={arrastavel ? (e) => pegarChip(e, r) : undefined}>
-                        {r.hora && `${r.hora.slice(0, 5).replace(':', 'h')} `}{r.titulo}
-                      </span>
-                    );
-                  })}
-                  <span className="pontos" aria-hidden>
-                    {regs.slice(0, 4).map((r) => (
-                      <span key={r.id} className={`ponto${ehPendente(r) ? ' pendente' : ''}`}
-                        style={cor(corDoRegistro(r, porTipo.get(r.tipo_id)))} />
-                    ))}
-                    {regs.length > 4 && <span className="mais">+</span>}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+  const resto = (
           <div className="cal-resto">
-          {celular && <p className="sutil dica-deslize">Deslize para os lados para mudar de mês; para cima ou para baixo, de ano.</p>}
-          {/* só para quem vê pendentes: para os outros perfis tudo na grade é confirmado */}
-          {nivel?.ve_nao_confirmados && (
+          {/* só para quem vê pendentes: para os outros perfis tudo na grade é confirmado. No celular a lista do mês, logo
+              abaixo, já mostra o que está a confirmar (data tracejada) */}
+          {nivel?.ve_nao_confirmados && !celular && (
             <div className="nota-grade" aria-hidden>
               <span><i className="conf" /> Confirmado</span>
               <span><i className="pend" /> A confirmar</span>
@@ -435,12 +387,88 @@ export default function Calendario() {
             </div>
           )}
           </div>
-          {telaLarga && (
-            <ListaDoMes nomeDoMes={NOMES_MESES[mes - 1]} registros={doMes} porTipo={porTipo} diaAberto={diaAberto}
-              carregando={carregando} 
-              // quem edita vai direto ao formulário (como na Lista); os outros, e o que é calculado, abrem o dia
-              aoEscolher={(r) => (editor && r.origem !== 'calculado' ? navegar(`/registrar/${r.id}`) : mostrar({ ano, mes }, r.data))} />
-          )}
+  );
+  const listaDoMes = (
+    <ListaDoMes nomeDoMes={NOMES_MESES[mes - 1]} registros={doMes} porTipo={porTipo} diaAberto={diaAberto}
+      carregando={carregando}
+      // quem edita vai direto ao formulário (como na Lista); os outros, e o que é calculado, abrem o dia
+      aoEscolher={(r) => (editor && r.origem !== 'calculado' ? navegar(`/registrar/${r.id}`) : mostrar({ ano, mes }, r.data))} />
+  );
+  const gavetas = (
+    <aside className="gavetas" aria-label="Menu e registros do mês">
+      <div className={`gaveta${gaveta === 'menu' ? ' aberta' : ''}`}>
+        <button type="button" className="gaveta-topo" aria-expanded={gaveta === 'menu'} onClick={() => setGaveta('menu')}>
+          Menu <ChevronDown aria-hidden />
+        </button>
+        {gaveta === 'menu' && <nav className="gaveta-corpo gaveta-menu" aria-label="Principal"><AbasDeNavegacao /></nav>}
+      </div>
+      <div className={`gaveta${gaveta === 'lista' ? ' aberta' : ''}`}>
+        <button type="button" className="gaveta-topo" aria-expanded={gaveta === 'lista'} onClick={() => setGaveta('lista')}>
+          <span>Registros de {NOMES_MESES[mes - 1].toLowerCase()} <span className="sutil">{doMes.length || ''}</span></span> <ChevronDown aria-hidden />
+        </button>
+        {/* o dia aberto (com "Novo registro" e a ordem) fica aqui em cima da lista: abaixo da grade não haveria como rolar */}
+        {gaveta === 'lista' && <div className="gaveta-corpo">{resto}{listaDoMes}</div>}
+      </div>
+    </aside>
+  );
+
+  return (
+    <section>
+      <OfertaBiometria />
+      {semGrade && topo}
+      {semGrade ? (
+        <div className="vazio">
+          <Lock aria-hidden size={20} />
+          <p>Este mês fica disponível a partir de {dataComAno(disponivelEm(ano, mes, nivel!.horizonte_meses!))}.</p>
+        </div>
+      ) : (
+        <div className={deitado ? 'cal-deitado' : telaLarga ? 'cal-colunas' : celular ? 'cal-embaixo' : undefined}>
+          <div className="cal-topo">
+            {topo}
+            {erroMover && <p className="erro" role="alert">{erroMover}</p>}
+          </div>
+          <div ref={gradeRef} className={`grade${arrasto ? ' movendo' : ''}`} onPointerDown={comecarDeslize} onPointerUp={terminarDeslize}
+            onPointerCancel={() => { toque.current = null; }} role="group" aria-label={`${NOMES_MESES[mes - 1]} de ${ano}`} aria-busy={carregando}>
+            {ORDEM_SEMANA.map((d) => <div key={d} className="semana" aria-hidden>{DIAS_SEMANA_CURTOS[d]}</div>)}
+            {grade.flat().map((data) => {
+              const regs = porDia.get(data) ?? [];
+              const { dia, mes: m } = deISO(data);
+              const ds = diaDaSemana(data);
+              const classes = ['dia', m !== mes && 'fora', data === hoje && 'hoje', (ds === 0 || ds === 6) && 'fim-de-semana',
+                data === diaAberto && 'aberto', alemDoLimite(data) && 'indisponivel',
+                arrasto && `alvo-${arrasto.resultados.get(data)?.estado ?? 'fora'}`, arrasto?.sobre === data && 'sob-ponteiro']
+                .filter(Boolean).join(' ');
+              return (
+                <button type="button" key={data} data-dia={data} className={classes} aria-pressed={data === diaAberto}
+                  aria-label={`${formatarDataCurta(data)}${data === hoje ? ', hoje' : ''}${regs.length ? `, ${plural(regs.length, 'registro')}` : ''}${alemDoLimite(data) ? ', ainda não disponível' : ''}`}
+                  onClick={() => { if (!ignorarClique.current) { setGaveta('lista'); mostrar({ ano, mes }, data === diaAberto ? null : data); } }}>
+                  <span className="numero" aria-hidden>{dia}</span>
+                  {regs.map((r) => {
+                    const t = porTipo.get(r.tipo_id);
+                    const info = t?.categoria === 'informacao';
+                    const arrastavel = movivel(r);
+                    return (
+                      <span key={r.id} aria-hidden className={`chip${info ? ' info' : ''}${classificar(t, r.origem).endsWith('_sessao') ? ' sessao' : ''}${ehPendente(r) ? ' pendente' : ''}${arrastavel ? ' arrastavel' : ''}${arrasto?.registro.id === r.id ? ' em-arrasto' : ''}`}
+                        style={cor(corDoRegistro(r, t))} title={arrastavel ? `${r.titulo} (arraste para outro dia)` : r.titulo}
+                        onPointerDown={arrastavel ? (e) => pegarChip(e, r) : undefined}>
+                        {r.hora && `${r.hora.slice(0, 5).replace(':', 'h')} `}{r.titulo}
+                      </span>
+                    );
+                  })}
+                  <span className="pontos" aria-hidden>
+                    {regs.slice(0, 4).map((r) => (
+                      <span key={r.id} className={`ponto${ehPendente(r) ? ' pendente' : ''}`}
+                        style={cor(corDoRegistro(r, porTipo.get(r.tipo_id)))} />
+                    ))}
+                    {regs.length > 4 && <span className="mais">+</span>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {!deitado && resto}
+          {!deitado && (telaLarga || celular) && listaDoMes}
+          {deitado && gavetas}
         </div>
       )}
       {arrasto && (

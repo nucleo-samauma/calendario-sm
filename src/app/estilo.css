@@ -231,7 +231,6 @@ button.link { background: none; border: none; padding: 0; min-height: 0; color: 
   border: 1px solid var(--borda); border-radius: var(--r-cartao); overflow: hidden; }
 /* o dedo na grade muda de mês e de ano (Calendario.tsx): a página não rola nem dá zoom a partir dela */
 .grade { touch-action: none; }
-.dica-deslize { margin: .5rem 0 0; text-align: center; font-size: .75rem; color: var(--texto-3); }
 .grade[aria-busy='true'] .dia > :not(.numero) { opacity: .4; transition: opacity .2s; }
 .grade .semana { background: var(--superficie); text-align: center; font-size: .75rem; font-weight: 600; color: var(--texto-3);
   text-transform: uppercase; letter-spacing: .04em; padding: .5rem 0; }
@@ -278,7 +277,8 @@ main:has(.cal-colunas) { max-width: 1440px; }
 .lista-do-mes-filtro .alternador button { min-height: 30px; }
 /* o cartão não entra na conta da altura da linha: fica no máximo do tamanho da grade e rola por dentro */
 .lista-do-mes { grid-area: lista; position: relative; min-height: 0; }
-.lista-do-mes .caixa { position: absolute; inset: 0 0 auto 0; max-height: 100%; display: flex; flex-direction: column;
+.cal-colunas .lista-do-mes .caixa { position: absolute; inset: 0 0 auto 0; max-height: 100%; }
+.lista-do-mes .caixa { display: flex; flex-direction: column;
   background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--r-cartao); overflow: hidden; }
 .lista-do-mes .topo { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding: .875rem 1rem;
   border-bottom: 1px solid var(--borda); }
@@ -292,7 +292,9 @@ main:has(.cal-colunas) { max-width: 1440px; }
 .lista-do-mes .registro.pendente .data { border: 1px dashed color-mix(in srgb, var(--c) 70%, white); border-radius: 8px; padding: 4px 0 5px; margin-top: -3px; }
 .dia-aberto .cabecalho { margin-bottom: .75rem; }
 .dia-aberto h2 { margin: 0; }
-@media (max-width: 700px) {
+/* Celular em pé: a lista do mês vem embaixo da grade (e do dia aberto), do tamanho que tiver; a página rola */
+.cal-embaixo .lista-do-mes-filtro { margin: 1.25rem 0 .75rem; }
+@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) {
   .grade { border-radius: var(--r-controle); }
   .grade .semana { font-size: .6875rem; letter-spacing: .02em; padding: .4rem 0; }
   .dia { min-height: 54px; padding: .25rem .125rem; align-items: center; }
@@ -687,13 +689,6 @@ button.escolha-casal-topo:focus-visible { box-shadow: inset var(--foco); outline
 .escolha-casal.aberto .escolha-casal-topo > svg { transform: rotate(180deg); }
 .escolha-casal-corpo { padding: .75rem 1rem 1rem; }
 .escolha-casal-corpo > .sutil { margin: 0 0 .6rem; }
-/* Calendário no celular: a legenda volta, com as bolinhas que a grade usa (cheia = confirmado, vazada = a confirmar) */
-@media (max-width: 700px) {
-  .nota-grade { display: flex; justify-content: center; }
-  .nota-grade i, .nota-grade i.pend { width: 7px; height: 7px; border-radius: 50%; border: none; }
-  .nota-grade i.conf { background: var(--texto-3); }
-  .nota-grade i.pend { background: transparent; box-shadow: inset 0 0 0 1.5px var(--texto-3); }
-}
 /* Alvos de toque de 44px de verdade (antes, só uma área invisível em volta): links dos alertas, botões do aviso
    de conflito, links das telas de entrada e o seletor "Mostrar" dos filtros */
 @media (pointer: coarse) {
@@ -876,3 +871,58 @@ dialog.confirmacao .texto { max-height: 60vh; overflow-y: auto; }
 
 /* Cadastro pelo convite: a nota embaixo do grau travado */
 .tela-entrada label > small { font-weight: 400; }
+
+/* ---------- Calendário com o celular deitado ----------
+   A grade ocupa a altura da tela, à esquerda. À direita, um painel fixo com duas gavetas: "Menu" (as abas do app,
+   no lugar da barra do pé, que aqui comeria a pouca altura) e "Registros do mês" (o dia aberto e a lista). Uma
+   aberta, a outra recolhida no próprio título, que continua à vista para trocar. */
+:root { --gavetas: 270px; }
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) {
+  body:has(.cal-deitado) { padding-left: 0; }
+  body:has(.cal-deitado) .navegacao { display: none; }
+  main:has(.cal-deitado) { max-width: none; margin: 0;
+    padding: .5rem calc(var(--gavetas) + env(safe-area-inset-right) + .75rem) .5rem max(.75rem, env(safe-area-inset-left)); }
+  /* a tela inteira é a altura do aparelho: o que vier acima (oferta de biometria) tira altura da grade, não a empurra */
+  section:has(> .cal-deitado) { display: flex; flex-direction: column; height: calc(100dvh - 1rem); min-height: 300px; }
+  .cal-deitado { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  /* a oferta de biometria espera o celular em pé: deitado, ela tomaria um terço da altura da grade */
+  section:has(> .cal-deitado) > .faixa[aria-label="Biometria"] { display: none; }
+  .cal-deitado h1 { font-size: 1.25rem; }
+  .cal-deitado .cabecalho { margin-bottom: .5rem; gap: .375rem .5rem; }
+  .cal-deitado .grade { flex: 1; min-height: 0; grid-template-rows: auto; grid-auto-rows: minmax(0, 1fr); }
+  .cal-deitado .grade .semana { padding: .2rem 0; }
+  .cal-deitado .dia { min-height: 0; padding: .0625rem .125rem; gap: 1px; overflow: hidden; }
+  .cal-deitado .dia .numero { width: 1.5rem; height: 1.5rem; }
+  .gavetas { position: fixed; inset: 0 0 0 auto; z-index: 10; width: calc(var(--gavetas) + env(safe-area-inset-right));
+    padding-right: env(safe-area-inset-right); display: flex; flex-direction: column;
+    background: var(--superficie); border-left: 1px solid var(--borda); }
+  .gaveta { display: flex; flex-direction: column; min-height: 0; flex: none; }
+  .gaveta.aberta { flex: 1; }
+  .gaveta + .gaveta { border-top: 1px solid var(--borda); }
+  .gaveta-topo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 44px;
+    padding: 0 .875rem; border: none; border-radius: 0; background: var(--superficie-2); color: var(--texto-2);
+    font-size: .875rem; font-weight: 600; text-align: left; }
+  .gaveta.aberta .gaveta-topo { background: var(--superficie); color: var(--texto); }
+  .gaveta-topo svg { width: 18px; height: 18px; flex: none; transition: transform .15s; }
+  .gaveta.aberta .gaveta-topo svg { transform: rotate(180deg); }
+  .gaveta-topo .sutil { font-weight: 450; margin-left: .25rem; }
+  .gaveta-corpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--borda); }
+  /* o menu dentro da gaveta: os mesmos links da barra, um por linha */
+  .gaveta-menu { display: flex; flex-direction: column; gap: 2px; padding: .5rem; }
+  .gaveta-menu a { display: flex; align-items: center; gap: 1.25rem; padding: 0 .75rem; min-height: 44px; border-radius: var(--r-controle);
+    color: var(--texto-2); text-decoration: none; font-size: .9375rem; font-weight: 500; }
+  .gaveta-menu a svg { width: 20px; height: 20px; stroke-width: 1.75; }
+  .gaveta-menu a.active { background: var(--verde-suave); color: var(--verde-texto); font-weight: 600; }
+  .gaveta-menu .icone-aba { position: relative; display: inline-flex; }
+  .gaveta-menu .selo { position: absolute; top: -5px; left: calc(100% - 8px); min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 999px; background: var(--erro); color: #fff; font-size: .6875rem; font-weight: 700; line-height: 18px;
+    text-align: center; font-variant-numeric: tabular-nums; }
+  /* a lista do mês e o dia aberto dentro da gaveta: sem cartão, o título já está na gaveta */
+  .gavetas .cal-resto { padding: 0 .75rem; }
+  .gavetas .dia-aberto { margin: .75rem 0; padding-bottom: .75rem; border-bottom: 1px solid var(--borda); }
+  .gavetas .lista-do-mes-filtro { margin: .625rem 0; }
+  .gavetas .lista-do-mes .caixa { border: none; border-radius: 0; border-top: 1px solid var(--borda); }
+  .gavetas .lista-do-mes .topo { display: none; }
+  .gavetas .lista-do-mes .linhas { overflow: visible; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) { :root { --gavetas: 240px; } }
