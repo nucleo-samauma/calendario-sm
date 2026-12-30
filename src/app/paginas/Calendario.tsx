@@ -148,6 +148,25 @@ export default function Calendario() {
     mostrar({ ano: Math.floor(t / 12), mes: (t % 12) + 1 }, null);
   };
   const irParaHoje = () => mostrar(deISO(hoje), hoje);
+  // Deslizar o dedo na grade (pedido do dono, 30/12/2026): para a direita volta um mês, para a esquerda avança um;
+  // para baixo vai ao ano seguinte, para cima ao anterior. Só toque (o mouse arrasta chips), e nunca no meio de um
+  // "mudar de dia". Precisa de pelo menos 48 px e de um sentido claro (o maior eixo com o dobro do outro).
+  const toque = useRef<{ id: number; x: number; y: number } | null>(null);
+  const comecarDeslize = (e: EventoPonteiro<HTMLDivElement>) => {
+    toque.current = e.pointerType === 'touch' && e.isPrimary !== false ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  };
+  const terminarDeslize = (e: EventoPonteiro<HTMLDivElement>) => {
+    const t = toque.current;
+    toque.current = null;
+    if (!t || t.id !== e.pointerId || emAndamento()) return;
+    const dx = e.clientX - t.x; const dy = e.clientY - t.y;
+    const horizontal = Math.abs(dx) >= 48 && Math.abs(dx) >= 2 * Math.abs(dy);
+    const vertical = Math.abs(dy) >= 48 && Math.abs(dy) >= 2 * Math.abs(dx);
+    if (!horizontal && !vertical) return;
+    // o dedo pode ter começado e terminado no mesmo dia: esse toque não abre o dia
+    ignorarClique.current = true; setTimeout(() => { ignorarClique.current = false; }, 0);
+    mudar(horizontal ? (dx > 0 ? -1 : 1) : (dy > 0 ? 12 : -12));
+  };
   const doDia = diaAberto ? porDia.get(diaAberto) ?? [] : [];
   /** A pessoa arrumou a lista do dia: grava a ordem nova, mantendo no lugar o que os filtros escondem. */
   const mudarOrdem = (visiveis: string[]) => {
@@ -305,9 +324,10 @@ export default function Calendario() {
             <ListFilter aria-hidden /> Filtros{filtrando && ' •'}
           </button>
           <div className="mes-nav">
-            <button type="button" className="fantasma pequeno icone" onClick={() => mudar(-1)} aria-label="Mês anterior"><ChevronLeft aria-hidden /></button>
+            {/* no celular não há setas: desliza-se a grade, ou escolhe-se o mês e o ano no título */}
+            {!celular && <button type="button" className="fantasma pequeno icone" onClick={() => mudar(-1)} aria-label="Mês anterior"><ChevronLeft aria-hidden /></button>}
             <button type="button" className="secundario pequeno hoje-btn" onClick={irParaHoje} disabled={ehMesAtual && diaAberto === hoje}>Hoje</button>
-            <button type="button" className="fantasma pequeno icone" onClick={() => mudar(1)} aria-label="Próximo mês"><ChevronRight aria-hidden /></button>
+            {!celular && <button type="button" className="fantasma pequeno icone" onClick={() => mudar(1)} aria-label="Próximo mês"><ChevronRight aria-hidden /></button>}
           </div>
         </div>
       </header>
@@ -344,7 +364,8 @@ export default function Calendario() {
             {topo}
             {erroMover && <p className="erro" role="alert">{erroMover}</p>}
           </div>
-          <div ref={gradeRef} className={`grade${arrasto ? ' movendo' : ''}`} role="group" aria-label={`${NOMES_MESES[mes - 1]} de ${ano}`} aria-busy={carregando}>
+          <div ref={gradeRef} className={`grade${arrasto ? ' movendo' : ''}`} onPointerDown={comecarDeslize} onPointerUp={terminarDeslize}
+            onPointerCancel={() => { toque.current = null; }} role="group" aria-label={`${NOMES_MESES[mes - 1]} de ${ano}`} aria-busy={carregando}>
             {ORDEM_SEMANA.map((d) => <div key={d} className="semana" aria-hidden>{DIAS_SEMANA_CURTOS[d]}</div>)}
             {grade.flat().map((data) => {
               const regs = porDia.get(data) ?? [];
@@ -383,6 +404,7 @@ export default function Calendario() {
             })}
           </div>
           <div className="cal-resto">
+          {celular && <p className="sutil dica-deslize">Deslize para os lados para mudar de mês; para cima ou para baixo, de ano.</p>}
           {/* só para quem vê pendentes: para os outros perfis tudo na grade é confirmado */}
           {nivel?.ve_nao_confirmados && (
             <div className="nota-grade" aria-hidden>

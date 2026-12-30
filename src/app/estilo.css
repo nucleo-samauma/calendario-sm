@@ -229,6 +229,9 @@ button.link { background: none; border: none; padding: 0; min-height: 0; color: 
 .busca-grupo h3 { margin: 1rem 0 .4rem; font-size: .8125rem; color: var(--texto-2); }
 .grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--borda); gap: 1px;
   border: 1px solid var(--borda); border-radius: var(--r-cartao); overflow: hidden; }
+/* o dedo na grade muda de mês e de ano (Calendario.tsx): a página não rola nem dá zoom a partir dela */
+.grade { touch-action: none; }
+.dica-deslize { margin: .5rem 0 0; text-align: center; font-size: .75rem; color: var(--texto-3); }
 .grade[aria-busy='true'] .dia > :not(.numero) { opacity: .4; transition: opacity .2s; }
 .grade .semana { background: var(--superficie); text-align: center; font-size: .75rem; font-weight: 600; color: var(--texto-3);
   text-transform: uppercase; letter-spacing: .04em; padding: .5rem 0; }
