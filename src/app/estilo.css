@@ -873,7 +873,7 @@ dialog.confirmacao .texto { max-height: 60vh; overflow-y: auto; }
 .tela-entrada label > small { font-weight: 400; }
 
 /* ---------- Calendário com o celular deitado ----------
-   A grade ocupa a altura da tela, à esquerda. À direita, um painel fixo com duas gavetas: "Menu" (as abas do app,
+   A grade ocupa a altura da tela, à direita. À esquerda, um painel fixo com duas gavetas: "Menu" (as abas do app,
    no lugar da barra do pé, que aqui comeria a pouca altura) e "Registros do mês" (o dia aberto e a lista). Uma
    aberta, a outra recolhida no próprio título, que continua à vista para trocar. */
 :root { --gavetas: 270px; }
@@ -881,7 +881,7 @@ dialog.confirmacao .texto { max-height: 60vh; overflow-y: auto; }
   body:has(.cal-deitado) { padding-left: 0; }
   body:has(.cal-deitado) .navegacao { display: none; }
   main:has(.cal-deitado) { max-width: none; margin: 0;
-    padding: .5rem calc(var(--gavetas) + env(safe-area-inset-right) + .75rem) .5rem max(.75rem, env(safe-area-inset-left)); }
+    padding: .5rem max(.75rem, env(safe-area-inset-right)) .5rem calc(var(--gavetas) + env(safe-area-inset-left) + .75rem); }
   /* a tela inteira é a altura do aparelho: o que vier acima (oferta de biometria) tira altura da grade, não a empurra */
   section:has(> .cal-deitado) { display: flex; flex-direction: column; height: calc(100dvh - 1rem); min-height: 300px; }
   .cal-deitado { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -893,17 +893,19 @@ dialog.confirmacao .texto { max-height: 60vh; overflow-y: auto; }
   .cal-deitado .grade .semana { padding: .2rem 0; }
   .cal-deitado .dia { min-height: 0; padding: .0625rem .125rem; gap: 1px; overflow: hidden; }
   .cal-deitado .dia .numero { width: 1.5rem; height: 1.5rem; }
-  .gavetas { position: fixed; inset: 0 0 0 auto; z-index: 10; width: calc(var(--gavetas) + env(safe-area-inset-right));
-    padding-right: env(safe-area-inset-right); display: flex; flex-direction: column;
-    background: var(--superficie); border-left: 1px solid var(--borda); }
+  /* as bordas da tela (em cima, e embaixo a faixa do gesto de início do aparelho) engolem toques: os títulos das
+     gavetas ficam afastados delas e são altos, para acertar de primeira (o dono precisou de vários toques, 30/12/2026) */
+  .gavetas { position: fixed; inset: 0 auto 0 0; z-index: 10; width: calc(var(--gavetas) + env(safe-area-inset-left));
+    padding: max(.375rem, env(safe-area-inset-top)) 0 max(1rem, env(safe-area-inset-bottom)) env(safe-area-inset-left);
+    display: flex; flex-direction: column; background: var(--superficie); border-right: 1px solid var(--borda); }
   .gaveta { display: flex; flex-direction: column; min-height: 0; flex: none; }
   .gaveta.aberta { flex: 1; }
   .gaveta + .gaveta { border-top: 1px solid var(--borda); }
-  .gaveta-topo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 44px;
+  .gaveta-topo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 56px;
     padding: 0 .875rem; border: none; border-radius: 0; background: var(--superficie-2); color: var(--texto-2);
     font-size: .875rem; font-weight: 600; text-align: left; }
   .gaveta.aberta .gaveta-topo { background: var(--superficie); color: var(--texto); }
-  .gaveta-topo svg { width: 18px; height: 18px; flex: none; transition: transform .15s; }
+  .gaveta-topo svg { width: 22px; height: 22px; flex: none; transition: transform .15s; }
   .gaveta.aberta .gaveta-topo svg { transform: rotate(180deg); }
   .gaveta-topo .sutil { font-weight: 450; margin-left: .25rem; }
   .gaveta-corpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--borda); }

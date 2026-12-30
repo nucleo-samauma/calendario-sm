@@ -1,5 +1,5 @@
 /**
- * Calendário no celular (pedido do dono, 30/12/2026): em pé, a lista do mês vem embaixo da grade; deitado, ao lado,
+ * Calendário no celular (pedido do dono, 30/12/2026): em pé, a lista do mês vem embaixo da grade; deitado, ao lado (à esquerda),
  * numa gaveta que troca de lugar com a do menu. Deitado, a grade inteira cabe na altura da tela.
  */
 import { expect, test } from '@playwright/test';
@@ -30,14 +30,24 @@ test('celular em pé e deitado: lista do mês embaixo e nas gavetas', async ({ p
   await expect(page.locator('nav.navegacao')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-  // deitado: a grade inteira cabe na tela, a barra do pé some e as gavetas ficam à direita
+  // deitado: a grade inteira cabe na tela, a barra do pé some e as gavetas ficam à esquerda
   await page.setViewportSize({ width: 844, height: 390 });
   const gavetas = page.locator('.gavetas');
   await expect(gavetas).toBeVisible();
   await expect(page.locator('nav.navegacao')).toBeHidden();
   const deitada = (await page.locator('.grade').boundingBox())!;
   expect(deitada.y + deitada.height).toBeLessThanOrEqual(390);
-  expect(deitada.x + deitada.width).toBeLessThanOrEqual((await gavetas.boundingBox())!.x);
+  const painel = (await gavetas.boundingBox())!;
+  expect(painel.x).toBe(0);
+  expect(deitada.x).toBeGreaterThanOrEqual(painel.x + painel.width);
+  expect(deitada.x + deitada.width).toBeLessThanOrEqual(844);
+  // títulos das gavetas altos e fora das bordas da tela, para o dedo acertar
+  for (const titulo of await gavetas.locator('.gaveta-topo').all()) {
+    const c = (await titulo.boundingBox())!;
+    expect(c.height).toBeGreaterThanOrEqual(56);
+    expect(c.y).toBeGreaterThanOrEqual(6);
+    expect(c.y + c.height).toBeLessThanOrEqual(390 - 16);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(390);
   await expect(gavetas.getByText(TITULO)).toBeVisible();
 

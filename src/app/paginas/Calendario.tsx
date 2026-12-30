@@ -293,7 +293,7 @@ export default function Calendario() {
   }, [rolarParaDia, diaAberto]);
 
   // o topo (título, busca, filtros, troca de mês): na tela de computador fica só sobre a grade, não sobre a lista do mês
-  // celular deitado: a grade à esquerda e, à direita, duas gavetas (pedido do dono, 30/12/2026): o menu e os
+  // celular deitado: a grade à direita e, à esquerda, duas gavetas (pedido do dono, 30/12/2026): o menu e os
   // registros do mês. Uma abre, a outra recolhe e continua à vista para trocar.
   const deitado = useCelularDeitado();
   const celular = useTelaDeCelular() || deitado;
