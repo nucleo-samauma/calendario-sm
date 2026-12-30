@@ -272,9 +272,10 @@ export default function Calendario() {
     setRolarParaDia(false);
   }, [rolarParaDia, diaAberto]);
 
-  return (
-    <section>
-      <OfertaBiometria />
+  // o topo (título, busca, filtros, troca de mês): na tela de computador fica só sobre a grade, não sobre a lista do mês
+  const semGrade = bloqueado && nivel?.horizonte_meses != null;
+  const topo = (
+    <>
       <header className="cabecalho">
         <h1>{NOMES_MESES[mes - 1]} <span className="ano">{ano}</span></h1>
         <div className="acoes">
@@ -308,15 +309,24 @@ export default function Calendario() {
         </div>
       )}
       {verFiltros && <FolhaFiltros tipos={tiposVisiveis(tipos, nivel)} filtro={filtro} aoMudar={setFiltro} aoFechar={() => setVerFiltros(false)} />}
-      {bloqueado && nivel?.horizonte_meses != null ? (
+    </>
+  );
+
+  return (
+    <section>
+      <OfertaBiometria />
+      {semGrade && topo}
+      {semGrade ? (
         <div className="vazio">
           <Lock aria-hidden size={20} />
-          <p>Este mês fica disponível a partir de {dataComAno(disponivelEm(ano, mes, nivel.horizonte_meses))}.</p>
+          <p>Este mês fica disponível a partir de {dataComAno(disponivelEm(ano, mes, nivel!.horizonte_meses!))}.</p>
         </div>
       ) : (
         <div className={telaLarga ? 'cal-colunas' : undefined}>
-          <div className="cal-principal">
-          {erroMover && <p className="erro" role="alert">{erroMover}</p>}
+          <div className="cal-topo">
+            {topo}
+            {erroMover && <p className="erro" role="alert">{erroMover}</p>}
+          </div>
           <div ref={gradeRef} className={`grade${arrasto ? ' movendo' : ''}`} role="group" aria-label={`${NOMES_MESES[mes - 1]} de ${ano}`} aria-busy={carregando}>
             {ORDEM_SEMANA.map((d) => <div key={d} className="semana" aria-hidden>{DIAS_SEMANA_CURTOS[d]}</div>)}
             {grade.flat().map((data) => {
@@ -355,6 +365,7 @@ export default function Calendario() {
               );
             })}
           </div>
+          <div className="cal-resto">
           {/* só para quem vê pendentes: para os outros perfis tudo na grade é confirmado */}
           {nivel?.ve_nao_confirmados && (
             <div className="nota-grade" aria-hidden>
@@ -387,7 +398,9 @@ export default function Calendario() {
           </div>
           {telaLarga && (
             <ListaDoMes nomeDoMes={NOMES_MESES[mes - 1]} registros={doMes} porTipo={porTipo} diaAberto={diaAberto}
-              carregando={carregando} aoEscolher={(r) => mostrar({ ano, mes }, r.data)} />
+              carregando={carregando} 
+              // quem edita vai direto ao formulário (como na Lista); os outros, e o que é calculado, abrem o dia
+              aoEscolher={(r) => (editor && r.origem !== 'calculado' ? navegar(`/registrar/${r.id}`) : mostrar({ ano, mes }, r.data))} />
           )}
         </div>
       )}

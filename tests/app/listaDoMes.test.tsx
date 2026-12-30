@@ -3,9 +3,9 @@
  * 29/12/2026). Em tela estreita o cartão não existe. Dados fictícios.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NIVEL_EDICAO, NIVEL_PARCIAL, TIPO_ESCALA, TIPO_INSTRUTIVA, banco, entrarComo, reiniciarBanco } from './apoio/supabaseFalso';
+import { NIVEL_EDICAO, NIVEL_PARCIAL, TIPO_ESCALA, TIPO_INSTRUTIVA, TIPO_LUA, banco, entrarComo, reiniciarBanco } from './apoio/supabaseFalso';
 import { reiniciarFiltro } from './apoio/bancoComFiltro';
-import { clicar, definirOnline, desmontarTudo, esperar, montar, prepararNavegador } from './apoio/tela';
+import { botao, clicar, definirOnline, desmontarTudo, esperar, montar, prepararNavegador } from './apoio/tela';
 import { hojeBrasil } from '../../src/dominio/datas';
 import { TELA_LARGA } from '../../src/app/useTelaLarga';
 
@@ -43,6 +43,7 @@ beforeEach(() => {
     linha(3, TIPO_ESCALA, '2031-03-15', 'Sessão de Escala', { status: 'pendente' }),
     // dia vizinho que aparece na grade de março, mas é de abril: fica fora da lista do mês
     linha(4, TIPO_ESCALA, '2031-04-05', 'Escala de abril'),
+    linha(5, TIPO_LUA, '2031-03-08', 'Lua Nova', { origem: 'calculado' }),
   ];
   entrarComo(NIVEL_EDICAO);
 });
@@ -53,7 +54,7 @@ const linhas = () => [...document.querySelectorAll<HTMLElement>('.lista-do-mes .
 async function abrir(): Promise<void> {
   window.location.hash = '#/?mes=2031-03';
   await montar(<App />);
-  await esperar(() => document.querySelectorAll('.grade .chip').length >= 3, 'os chips do mês');
+  await esperar(() => document.querySelectorAll('.grade .chip').length >= 4, 'os chips do mês');
 }
 
 describe('lista do mês ao lado do calendário', () => {
@@ -62,19 +63,40 @@ describe('lista do mês ao lado do calendário', () => {
     await abrir();
     expect(cartao()!.querySelector('h2')!.textContent).toBe('Registros de março');
     expect(linhas().map((l) => `${l.querySelector('.data strong')!.textContent} ${l.querySelector('.titulo')!.textContent}`))
-      .toEqual(['1 Sessão de Escala', '15 Sessão de Escala', '20 Sessão Instrutiva']);
-    expect(cartao()!.textContent).toContain('3 registros');
+      .toEqual(['1 Sessão de Escala', '8 Lua Nova', '15 Sessão de Escala', '20 Sessão Instrutiva']);
+    expect(cartao()!.textContent).toContain('4 registros');
     // o que ainda não foi confirmado aparece marcado, como na Lista
-    expect(linhas()[1].textContent).toContain('a confirmar');
+    expect(linhas()[2].textContent).toContain('a confirmar');
   });
 
-  it('clicar num registro abre o dia dele no calendário e destaca a linha', async () => {
+  it('filtro em cima do cartão: Evento, Informação ou Tudo', async () => {
     telaLarga(true);
     await abrir();
-    await clicar(linhas()[2]);
+    const filtro = (nome: string) => botao(nome)!;
+    expect(filtro('Tudo').getAttribute('aria-pressed')).toBe('true');
+    await clicar(filtro('Evento'));
+    expect(linhas().map((l) => l.querySelector('.titulo')!.textContent)).toEqual(['Sessão de Escala', 'Sessão de Escala', 'Sessão Instrutiva']);
+    expect(cartao()!.textContent).toContain('3 registros');
+    await clicar(filtro('Informação'));
+    expect(linhas().map((l) => l.querySelector('.titulo')!.textContent)).toEqual(['Lua Nova']);
+    // a grade não muda com este filtro
+    expect(document.querySelectorAll('.grade .chip').length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('quem edita: clicar num registro abre o formulário dele', async () => {
+    telaLarga(true);
+    await abrir();
+    await clicar(linhas()[3]);
+    await esperar(() => window.location.hash.includes('/registrar/00000000-0000-4000-8000-0000000000a1'), 'o formulário do registro');
+  });
+
+  it('o que é calculado (lua) não tem formulário: clicar abre o dia e destaca a linha', async () => {
+    telaLarga(true);
+    await abrir();
+    await clicar(linhas()[1]);
     await esperar(() => document.querySelector('.dia-aberto') !== null, 'o dia aberto');
-    expect(document.querySelector('[data-dia="2031-03-20"]')!.className).toContain('aberto');
-    expect(document.querySelector('.lista-do-mes .do-dia-aberto .titulo')!.textContent).toBe('Sessão Instrutiva');
+    expect(document.querySelector('[data-dia="2031-03-08"]')!.className).toContain('aberto');
+    expect(document.querySelector('.lista-do-mes .do-dia-aberto .titulo')!.textContent).toBe('Lua Nova');
   });
 
   it('mês sem registros: o cartão diz que não há nada marcado', async () => {
