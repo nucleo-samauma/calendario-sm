@@ -1,19 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Folha de calendário nas cores do app, com o nome Calendário Samaúma -->
+  <!-- Folha de calendário com o nome Samaúma e o dia 10 (escolha do dono, 30/12/2026: número fixo, o ícone instalado
+       não muda de dia sozinho). A folha ocupa quase todo o ícone. Os PNG saem daqui: npm run icones -->
   <rect width="512" height="512" fill="#1f5a3d"/>
-  <rect x="72" y="104" width="368" height="320" rx="40" fill="#f6f7f5"/>
-  <path d="M72 144 a40 40 0 0 1 40 -40 h288 a40 40 0 0 1 40 40 v58 h-368 z" fill="#cfe3d6"/>
+  <rect x="40" y="76" width="432" height="400" rx="56" fill="#f6f7f5"/>
+  <path d="M40 132a56 56 0 0 1 56-56h320a56 56 0 0 1 56 56v60H40z" fill="#cfe3d6"/>
   <g fill="#f6f7f5" stroke="#1f5a3d" stroke-width="10">
-    <rect x="160" y="70" width="28" height="68" rx="14"/>
-    <rect x="324" y="70" width="28" height="68" rx="14"/>
+    <rect x="142" y="36" width="32" height="80" rx="16"/>
+    <rect x="338" y="36" width="32" height="80" rx="16"/>
   </g>
-  <g font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif" text-anchor="middle" fill="#1f5a3d">
-    <text x="256" y="182" font-size="38" font-weight="700" letter-spacing="5">CALENDÁRIO</text>
-    <text x="256" y="316" font-size="70" font-weight="750" letter-spacing="-1">Samaúma</text>
-  </g>
-  <g fill="#c9cfc8">
-    <circle cx="148" cy="372" r="9"/><circle cx="184" cy="372" r="9"/><circle cx="220" cy="372" r="9"/>
-    <circle cx="256" cy="372" r="9"/><circle cx="292" cy="372" r="9"/><circle cx="328" cy="372" r="9" fill="#1f5a3d"/>
-    <circle cx="364" cy="372" r="9"/>
+  <g font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif" text-anchor="middle" font-weight="700">
+    <text x="256" y="172" font-size="46" letter-spacing="7" fill="#1f5a3d">SAMAÚMA</text>
+    <text x="256" y="428" font-size="260" fill="#1b2420">10</text>
   </g>
 </svg>

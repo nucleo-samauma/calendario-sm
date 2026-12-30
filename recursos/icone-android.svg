@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- O mesmo ícone de public/icone.svg para o Android, que pode recortar em círculo ou em outras formas: tudo o que
+       importa fica dentro do círculo central de 80% (raio 205), com o verde sobrando em volta. -->
+  <rect width="512" height="512" fill="#1f5a3d"/>
+  <rect x="106" y="136" width="300" height="278" rx="40" fill="#f6f7f5"/>
+  <path d="M106 176a40 40 0 0 1 40-40h220a40 40 0 0 1 40 40v42H106z" fill="#cfe3d6"/>
+  <g fill="#f6f7f5" stroke="#1f5a3d" stroke-width="8">
+    <rect x="178" y="108" width="24" height="58" rx="12"/>
+    <rect x="310" y="108" width="24" height="58" rx="12"/>
+  </g>
+  <g font-family="-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif" text-anchor="middle" font-weight="700">
+    <text x="256" y="204" font-size="32" letter-spacing="5" fill="#1f5a3d">SAMAÚMA</text>
+    <text x="256" y="381" font-size="180" fill="#1b2420">10</text>
+  </g>
+</svg>
