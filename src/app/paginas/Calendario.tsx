@@ -12,7 +12,7 @@ import FolhaFiltros from '../componentes/FolhaFiltros';
 import OfertaBiometria from '../componentes/OfertaBiometria';
 import ListaOrdenavel from '../componentes/ListaOrdenavel';
 import ListaDoMes from '../componentes/ListaDoMes';
-import { useTelaLarga } from '../useTelaLarga';
+import { useTelaDeCelular, useTelaLarga } from '../useTelaLarga';
 import { useSessao } from '../sessao';
 import { useDadosCalendario } from '../useDadosCalendario';
 import { useOnline, useOrdemDoDia } from '../useOrdemDoDia';
@@ -273,11 +273,28 @@ export default function Calendario() {
   }, [rolarParaDia, diaAberto]);
 
   // o topo (título, busca, filtros, troca de mês): na tela de computador fica só sobre a grade, não sobre a lista do mês
+  const celular = useTelaDeCelular();
+  // os anos da escolha: de 3 antes a 5 depois de hoje, e sempre o ano que está na tela
+  const anoDeHoje = deISO(hoje).ano;
+  const anosDaEscolha = useMemo(() => {
+    const anos = Array.from({ length: 9 }, (_, i) => anoDeHoje - 3 + i);
+    return anos.includes(ano) ? anos : [...anos, ano].sort((a, b) => a - b);
+  }, [anoDeHoje, ano]);
   const semGrade = bloqueado && nivel?.horizonte_meses != null;
   const topo = (
     <>
       <header className="cabecalho">
-        <h1>{NOMES_MESES[mes - 1]} <span className="ano">{ano}</span></h1>
+        {celular ? (
+          // celular: o título é a escolha de mês e de ano, para ir direto a qualquer mês (pedido do dono, 30/12/2026)
+          <h1 className="escolha-mes">
+            <select aria-label="Mês" value={mes} onChange={(e) => mostrar({ ano, mes: Number(e.target.value) }, null)}>
+              {NOMES_MESES.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}
+            </select>
+            <select aria-label="Ano" className="ano" value={ano} onChange={(e) => mostrar({ ano: Number(e.target.value), mes }, null)}>
+              {anosDaEscolha.map((a) => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </h1>
+        ) : <h1>{NOMES_MESES[mes - 1]} <span className="ano">{ano}</span></h1>}
         <div className="acoes">
           <button type="button" className={`secundario pequeno icone${verBusca ? ' ativo' : ''}`} aria-label="Buscar"
             aria-expanded={verBusca} onClick={() => { setVerBusca((v) => !v); setVerFiltros(false); }}>

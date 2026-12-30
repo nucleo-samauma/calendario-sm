@@ -161,6 +161,13 @@ a.linha > svg:last-child { color: var(--texto-3); width: 18px; height: 18px; }
 
 /* ---------- Calendário ---------- */
 .mes-nav { display: flex; align-items: center; gap: .25rem; }
+/* Celular: o título do Calendário é a escolha de mês e de ano, com cara de título e uma seta */
+h1.escolha-mes { display: flex; align-items: center; gap: .25rem; margin-left: -.4rem; }
+h1.escolha-mes select { field-sizing: content; appearance: none; -webkit-appearance: none; font: inherit; font-size: 1.5rem; font-weight: 650; letter-spacing: -0.015em;
+  color: var(--texto); min-height: 44px; padding: 0 1.5rem 0 .4rem; border: 1px solid transparent; border-radius: var(--r-controle); cursor: pointer;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23646d68' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .3rem center; }
+h1.escolha-mes select.ano { color: var(--texto-3); font-weight: 450; }
+h1.escolha-mes select:active { background-color: var(--superficie-2); }
 .mes-nav button.hoje-btn { min-height: 36px; }
 /* Tela de 320 px (iPhone SE antigo) com toque: Buscar / Filtros / ‹ Hoje › somavam 2 px a mais do que cabe e a seta
    passava da borda (auditoria 8, B1). Aperta os espaços entre os botões e dentro dos dois que têm texto. */

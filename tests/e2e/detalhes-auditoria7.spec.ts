@@ -24,16 +24,20 @@ test('editor no celular: ?dia= de outro mês, palavra longa, Cancelar com altera
   await criarConvite(4, { expira_em: new Date(Date.now() - 3 * 86_400_000).toISOString() });
 
   await cadastrarPelaTela(page, 1, 'detalhes');
-  const titulo = page.locator('header.cabecalho h1');
+  // no celular o título é a escolha de mês e de ano (dois campos), não texto
+  const mesNaTela = page.locator('header.cabecalho h1 select[aria-label="Mês"]');
+  const anoNaTela = page.locator('header.cabecalho h1 select[aria-label="Ano"]');
   const painel = page.locator('.dia-aberto');
 
   // ---- ?dia= de outro mês: o painel do dia não abre embaixo da grade errada
   await page.goto('#/?mes=2027-03&dia=2027-02-10', { waitUntil: 'domcontentloaded' });
-  await expect(titulo).toHaveText(/Março\s+2027/, { timeout: 30_000 });
+  await expect(mesNaTela).toHaveValue('3', { timeout: 30_000 });
+  await expect(anoNaTela).toHaveValue('2027');
   await expect(painel).toHaveCount(0);
   // só o dia: a tela segue o mês dele
   await page.goto('#/?dia=2027-02-10', { waitUntil: 'domcontentloaded' });
-  await expect(titulo).toHaveText(/Fevereiro\s+2027/, { timeout: 30_000 });
+  await expect(mesNaTela).toHaveValue('2', { timeout: 30_000 });
+  await expect(anoNaTela).toHaveValue('2027');
   await expect(painel.locator('h2')).toContainText('10/02');
 
   // ---- palavra de 140 letras sem espaço: quebra dentro da tela, no dia e na Lista

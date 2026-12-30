@@ -2,16 +2,19 @@ import { useSyncExternalStore } from 'react';
 
 /** A partir desta largura o Calendário mostra a lista do mês ao lado da grade (tela de computador). */
 export const TELA_LARGA = '(min-width: 1360px)';
+/** Até esta largura é celular: o título do Calendário vira a escolha de mês e de ano. */
+export const TELA_DE_CELULAR = '(max-width: 899px)';
 
-const consulta = () => (typeof matchMedia === 'function' ? matchMedia(TELA_LARGA) : null);
-
-function assinar(avisar: () => void): () => void {
-  const c = consulta();
-  c?.addEventListener('change', avisar);
-  return () => c?.removeEventListener('change', avisar);
+function useConsulta(texto: string): boolean {
+  const consulta = () => (typeof matchMedia === 'function' ? matchMedia(texto) : null);
+  return useSyncExternalStore((avisar) => {
+    const c = consulta();
+    c?.addEventListener('change', avisar);
+    return () => c?.removeEventListener('change', avisar);
+  }, () => consulta()?.matches ?? false, () => false);
 }
 
 /** A janela tem largura de computador? Acompanha o redimensionar. */
-export function useTelaLarga(): boolean {
-  return useSyncExternalStore(assinar, () => consulta()?.matches ?? false, () => false);
-}
+export const useTelaLarga = (): boolean => useConsulta(TELA_LARGA);
+/** A janela tem largura de celular? */
+export const useTelaDeCelular = (): boolean => useConsulta(TELA_DE_CELULAR);
