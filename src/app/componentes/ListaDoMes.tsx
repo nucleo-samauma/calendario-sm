@@ -45,7 +45,7 @@ export default function ListaDoMes({ nomeDoMes, registros, porTipo, diaAberto, c
               <div className="linhas">
                 {visiveis.map((r) => (
                   <div key={r.id} className={r.data === diaAberto ? 'do-dia-aberto' : undefined}>
-                    <RegistroItem registro={r} tipo={porTipo.get(r.tipo_id)} aoClicar={() => aoEscolher(r)} />
+                    <RegistroItem registro={r} tipo={porTipo.get(r.tipo_id)} semEtiqueta aoClicar={() => aoEscolher(r)} />
                   </div>
                 ))}
               </div>

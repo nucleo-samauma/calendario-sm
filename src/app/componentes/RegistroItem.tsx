@@ -4,9 +4,13 @@ import { rotuloDistancia } from '../../dominio/lista';
 import { corDoRegistro, ehPendente } from '../../dominio/visual';
 import type { DataISO, Registro, TipoRegistro } from '../../dominio/tipos';
 
-/** Uma linha de registro: bloco de data à esquerda, título e tipo à direita. */
-export default function RegistroItem({ registro: r, tipo, hoje, aoClicar, semData = false }: {
-  registro: Registro; tipo?: TipoRegistro; hoje?: DataISO; aoClicar?(): void; semData?: boolean;
+/**
+ * Uma linha de registro: bloco de data à esquerda, título e tipo à direita.
+ * `semEtiqueta`: o "a confirmar" não vira etiqueta (que às vezes toma uma linha); quem usa marca de outro jeito (a lista
+ * do mês traceja a data, como os chips da grade). O leitor de tela e a dica do mouse continuam dizendo "a confirmar".
+ */
+export default function RegistroItem({ registro: r, tipo, hoje, aoClicar, semData = false, semEtiqueta = false }: {
+  registro: Registro; tipo?: TipoRegistro; hoje?: DataISO; aoClicar?(): void; semData?: boolean; semEtiqueta?: boolean;
 }) {
   const info = tipo?.categoria === 'informacao';
   const pendente = ehPendente(r);
@@ -29,7 +33,7 @@ export default function RegistroItem({ registro: r, tipo, hoje, aoClicar, semDat
         <span className="meta">
           {r.hora && <span className="num">{r.hora.slice(0, 5).replace(':', 'h')}</span>}
           {!mesmoNome && <span className="tipo">{nomeTipo}</span>}
-          {pendente && <span className="etiqueta confirmar">a confirmar</span>}
+          {pendente && (semEtiqueta ? <span className="so-leitor">a confirmar</span> : <span className="etiqueta confirmar">a confirmar</span>)}
           {hoje && <span>{rotuloDistancia(hoje, r.data)}</span>}
         </span>
         {descricao && !info && <span className="descricao">{descricao}</span>}
@@ -38,7 +42,8 @@ export default function RegistroItem({ registro: r, tipo, hoje, aoClicar, semDat
   );
   const classe = `registro${info ? ' info' : ''}${pendente ? ' pendente' : ''}${semData ? ' sem-data' : ''}${mesmoNome ? ' mesmo-tipo' : ''}`;
   const estilo = { '--c': corDoRegistro(r, tipo) } as CSSProperties;
+  const dica = pendente && semEtiqueta ? 'A confirmar' : undefined;
   return aoClicar
-    ? <button type="button" className={classe} style={estilo} onClick={aoClicar}>{conteudo}</button>
-    : <div className={classe} style={estilo}>{conteudo}</div>;
+    ? <button type="button" className={classe} style={estilo} title={dica} onClick={aoClicar}>{conteudo}</button>
+    : <div className={classe} style={estilo} title={dica}>{conteudo}</div>;
 }

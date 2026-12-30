@@ -65,8 +65,12 @@ describe('lista do mês ao lado do calendário', () => {
     expect(linhas().map((l) => `${l.querySelector('.data strong')!.textContent} ${l.querySelector('.titulo')!.textContent}`))
       .toEqual(['1 Sessão de Escala', '8 Lua Nova', '15 Sessão de Escala', '20 Sessão Instrutiva']);
     expect(cartao()!.textContent).toContain('4 registros');
-    // o que ainda não foi confirmado aparece marcado, como na Lista
-    expect(linhas()[2].textContent).toContain('a confirmar');
+    // o que ainda não foi confirmado vem marcado na data (tracejado), sem etiqueta; o leitor de tela ouve "a confirmar"
+    expect(linhas()[2].className).toContain('pendente');
+    expect(linhas()[2].querySelector('.etiqueta')).toBeNull();
+    expect(linhas()[2].querySelector('.so-leitor')!.textContent).toBe('a confirmar');
+    expect(linhas()[2].title).toBe('A confirmar');
+    expect(linhas()[0].className).not.toContain('pendente');
   });
 
   it('filtro em cima do cartão: Evento, Informação ou Tudo', async () => {
