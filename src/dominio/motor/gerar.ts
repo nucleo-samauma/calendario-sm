@@ -56,7 +56,7 @@ const PESO_RESSALVA: Record<string, number> = {
   dia_semana: 3, condicao_livre: 3,
 };
 /** Peso de cada alerta obrigatório ou ressalva: os de PESO_RESSALVA e, o mais pesado, duas sessões no mesmo dia. */
-const PESO: Record<string, number> = { ...PESO_RESSALVA, uma_sessao_por_dia: 3, evento_regional: 3 };
+const PESO: Record<string, number> = { ...PESO_RESSALVA, uma_sessao_por_dia: 3, evento_regional: 3, maximo_por_semana: 2 };
 
 /**
  * Custo de uma data candidata. Compara-se campo a campo, na ordem de `ORDEM_DO_CUSTO`; menor é melhor.

@@ -6,7 +6,7 @@ export const NOMES_FORCA: Record<Forca, string> = { obrigatoria: 'Obrigatória',
 export const MODELOS = [
   'recorrencia_mensal', 'data_fixa_anual', 'intervalo', 'dia_semana', 'condicao_livre',
   'frequencia_minima', 'janela_primeira', 'ordem_primeiras', 'proximidade_alvo', 'excecao_limitada',
-  'uma_sessao_por_dia', 'suspensao_perto', 'evento_regional',
+  'uma_sessao_por_dia', 'suspensao_perto', 'evento_regional', 'maximo_por_semana',
 ] as const;
 export type Modelo = (typeof MODELOS)[number];
 
@@ -57,4 +57,6 @@ export interface ParamsOrdemPrimeiras { sequencia: string[]; intervaloMin?: numb
 export interface ParamsProximidadeAlvo { tipoOrigemId: string; dia: number; tolerancia: number; meses: number[] }
 /** O tipo-alvo (ex.: Escala) pode ser suspenso quando cai a até `dias` dias de uma ocorrência de `tipoReferenciaId`. */
 export interface ParamsSuspensaoPerto { tipoReferenciaId: string; dias: number }
+/** No máximo `maximo` dias com sessão do núcleo em cada semana, de segunda a domingo. */
+export interface ParamsMaximoPorSemana { maximo: number }
 export interface ParamsExcecaoLimitada { tiposSituacao: string[]; maximoPorAno: number }

@@ -1,9 +1,11 @@
 import { diaDaSemana, diasNoMes, paraISO, somarDias } from '../../datas';
-import type { DataISO } from '../../tipos';
+import type { DataISO, Registro } from '../../tipos';
 import {
-  NOMES_MESES_MIN, alerta, fmt, mesDe, nomeTipo, ocorrencias, ordemNoMes, sabadoDoFimDeSemana, sessoesNoDia,
+  NOMES_MESES_MIN, alerta, anoDe, conta, fmt, mesDe, nomeTipo, ocorrencias, ordemNoMes, sabadoDoFimDeSemana, sessoesNoDia,
 } from '../contexto';
-import type { ContextoAno, ParamsCondicaoLivre, ParamsFrequenciaMinima, ParamsProximidadeAlvo, Validador } from '../tipos';
+import type {
+  Alerta, ContextoAno, ParamsCondicaoLivre, ParamsFrequenciaMinima, ParamsMaximoPorSemana, ParamsProximidadeAlvo, Validador,
+} from '../tipos';
 
 export const condicaoLivre: Validador = (p, ctx) => {
   const { exige } = p.parametros as unknown as ParamsCondicaoLivre;
@@ -72,4 +74,33 @@ export const frequenciaMinima: Validador = (p, ctx) => {
     const n = ocorrencias(ctx, p.tipo_alvo_id, ctx.ano).filter((r) => noPeriodo(r.data)).length;
     return n >= pr.quantidade ? [] : [alerta(p, periodo, [], `${periodo}: ${n} ${nome} (mínimo ${pr.quantidade})`)];
   });
+};
+
+/** A segunda-feira da semana do dia (a semana vai de segunda a domingo, como a grade do calendário). */
+export const segundaDaSemana = (d: DataISO): DataISO => somarDias(d, -((diaDaSemana(d) + 6) % 7));
+
+/**
+ * Máximo de sessões por semana (pedido do dono, 31/12/2026): um alerta por semana, de segunda a domingo, que passa do
+ * máximo. Contam as sessões do núcleo de qualquer tipo, pendentes ou confirmadas; a Sessão Regional não é do núcleo e
+ * fica de fora. Conta-se por DIA: a Escala e a Transmissão a confirmar no mesmo dia são uma sessão só.
+ * A semana que atravessa a virada do ano sai nos dois anos, com a mesma chave (a segunda-feira).
+ */
+export const maximoPorSemana: Validador = (p, ctx) => {
+  const { maximo } = p.parametros as unknown as ParamsMaximoPorSemana;
+  if (!Number.isInteger(maximo) || maximo < 1) throw new Error('máximo por semana inválido');
+  const sessao = new Set(ctx.tipos.filter((t) => t.e_sessao).map((t) => t.id));
+  const semanas = new Map<DataISO, Registro[]>();
+  for (const r of ctx.registros) {
+    if (!conta(r) || !sessao.has(r.tipo_id)) continue;
+    const seg = segundaDaSemana(r.data);
+    semanas.set(seg, [...(semanas.get(seg) ?? []), r]);
+  }
+  const out: Alerta[] = [];
+  for (const [seg, rs] of [...semanas].sort(([a], [b]) => a.localeCompare(b))) {
+    const dias = new Set(rs.map((r) => r.data)).size;
+    if (dias <= maximo || !rs.some((r) => anoDe(r.data) === ctx.ano)) continue;
+    const ids = [...rs].sort((a, b) => a.data.localeCompare(b.data) || a.id.localeCompare(b.id)).map((r) => r.id);
+    out.push(alerta(p, seg, ids, `Semana de ${fmt(seg)} a ${fmt(somarDias(seg, 6))}: ${dias} sessões (máximo ${maximo})`));
+  }
+  return out;
 };

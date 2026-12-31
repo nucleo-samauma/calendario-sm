@@ -1,7 +1,7 @@
 import type { DataISO, Registro, Status } from '../tipos';
 import { dataFixaAnual, diaSemana, proximidadeAlvo, recorrenciaMensal } from './modelos/calendario';
 import { eventoRegional, suspensaoPerto, umaSessaoPorDia } from './modelos/dia';
-import { condicaoLivre, frequenciaMinima } from './modelos/frequencia';
+import { condicaoLivre, frequenciaMinima, maximoPorSemana } from './modelos/frequencia';
 import { excecaoLimitada, intervalo, janelaPrimeira, ordemPrimeiras } from './modelos/sequencia';
 import type { Alerta, ContextoAno, Modelo, Premissa, Validador } from './tipos';
 
@@ -11,6 +11,7 @@ const VALIDADORES: Record<Modelo, Validador> = {
   ordem_primeiras: ordemPrimeiras, excecao_limitada: excecaoLimitada,
   condicao_livre: condicaoLivre, frequencia_minima: frequenciaMinima,
   uma_sessao_por_dia: umaSessaoPorDia, suspensao_perto: suspensaoPerto, evento_regional: eventoRegional,
+  maximo_por_semana: maximoPorSemana,
 };
 
 /** Alertas das premissas obrigatórias e de preferência. As desejáveis nunca viram alerta. */
@@ -71,9 +72,11 @@ export function alertasDaMudanca(base: Omit<ContextoAno, 'ano'>, m: Mudanca, ano
   const idAlvo = m.id && base.registros.some((r) => r.id === m.id) ? m.id : NOVO_ID;
   const partes = [...new Set(anos)].map((ano) => compararAlertas(
     validar({ ...base, ano }), validar({ ...base, ano, registros: simulados }), idAlvo));
+  // o alerta de uma semana que atravessa a virada do ano sai nos dois anos, com a mesma chave: aqui conta uma vez só
+  const unicos = (as: Alerta[]) => as.filter((a, i) => as.findIndex((b) => b.chave === a.chave) === i);
   return {
-    novos: partes.flatMap((x) => x.novos),
-    resolvidos: partes.flatMap((x) => x.resolvidos),
-    continuam: partes.flatMap((x) => x.continuam),
+    novos: unicos(partes.flatMap((x) => x.novos)),
+    resolvidos: unicos(partes.flatMap((x) => x.resolvidos)),
+    continuam: unicos(partes.flatMap((x) => x.continuam)),
   };
 }

@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { desfazerLote, importarRegional, resumoDoLote } from '../../src/dados/importacao';
+import { VERSAO_APP } from '../../src/dados/versao';
 import { tituloNormalizado, type LinhaParaGravar, type MapeamentoSalvo } from '../../src/dominio/importacao';
 import { RODADA, admin, cadastrar, limpar } from './ambiente';
 
@@ -230,10 +231,12 @@ describe('premissa "evento regional no mesmo dia" e apoio', () => {
     expect(await desfazerLote(r.lote_id!, editor)).toBe(3);
   });
 
-  test('versão: o banco está na 27 e continua exigindo o app 26', async () => {
+  // a exigência subiu para 33 com o modelo "máximo de sessões por semana"; o app nunca pode ficar atrás dela
+  test('versão: o banco está pelo menos na 27 e não exige mais do que a versão deste app', async () => {
     const { data } = await editor.from('app_config').select('chave, valor').in('chave', ['versao_banco', 'versao_minima']);
     const valor = (chave: string) => Number(data!.find((l) => l.chave === chave)?.valor);
     expect(valor('versao_banco')).toBeGreaterThanOrEqual(27);
-    expect(valor('versao_minima')).toBe(26);
+    expect(valor('versao_minima')).toBeGreaterThanOrEqual(26);
+    expect(valor('versao_minima')).toBeLessThanOrEqual(VERSAO_APP);
   });
 });

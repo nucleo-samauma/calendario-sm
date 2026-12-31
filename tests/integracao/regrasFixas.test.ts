@@ -150,3 +150,19 @@ describe('regras fixas no banco (migrações 19, 20 e 23)', () => {
     expect(sobrou!.map((x) => x.titulo).sort()).toEqual([`${RODADA} do ano seguinte`, `${RODADA} manual`]);
   });
 });
+
+describe('modelo de premissa "máximo de sessões por semana" (migração 33)', () => {
+  test('o banco aceita o modelo novo (só do nível Edição) e recusa um modelo que não conhece', async () => {
+    // desligada: o banco de testes é compartilhado, e ligada ela daria alerta nos outros testes
+    const linha = { ordem: 90, modelo: 'maximo_por_semana', tipo_alvo_id: null, parametros: { maximo: 2 },
+      forca: 'preferencia', ativa: false, descricao: `${RODADA} máximo por semana` };
+    expect((await visitante.from('premissas').insert(linha)).error).not.toBeNull();
+    const { data, error } = await editor.from('premissas').insert(linha).select('id, modelo, parametros').single();
+    expect(error).toBeNull();
+    expect(data).toMatchObject({ modelo: 'maximo_por_semana', parametros: { maximo: 2 } });
+    expect((await editor.from('premissas').delete().eq('id', data!.id)).error).toBeNull();
+    expect((await editor.from('premissas').insert({ ...linha, modelo: 'modelo_que_nao_existe' })).error).not.toBeNull();
+    const { data: sobra } = await admin.from('premissas').select('id').like('descricao', `${RODADA}%`);
+    expect(sobra).toEqual([]);
+  });
+});

@@ -107,3 +107,10 @@ Mestre Representante, e o cadastro por link geral sem grau, ou com o grau Mestre
 O que os testes **não** enxergam: uma mudança de banco que não é modelo novo e mesmo assim quebra o app antigo
 (uma coluna que o Gerar passa a exigir, um valor novo num campo). Nesses casos, subir a versão continua
 dependendo de quem escreve a migração se perguntar: "um app de uma semana atrás entende isto?".
+
+A migração 33 (máximo de sessões por semana) subiu as duas coisas: trouxe o modelo de premissa `maximo_por_semana` ("Máximo de
+sessões por semana", parâmetro `maximo`), que um app mais antigo não conhece, e por isso levou `versao_minima` e `VERSAO_APP` para
+33, além de `versao_banco` e `VERSAO_BANCO_ESPERADA`. Ela só ensina o modelo ao banco: a premissa é criada pelo administrador na
+tela de Premissas. Como sempre: publicar o app primeiro e só depois aplicar a migração em produção. Enquanto a 33 não entra em
+produção, o editor vê "O banco ainda não recebeu a última atualização", o Gerar fica bloqueado e salvar uma premissa desse modelo é
+recusado pelo banco.

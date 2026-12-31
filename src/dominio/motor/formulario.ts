@@ -177,6 +177,13 @@ export const MODELO_INFO: Record<Modelo, InfoModelo> = {
     ],
     padrao: () => ({ dias: 2 }),
   },
+  maximo_por_semana: {
+    nome: 'Máximo de sessões por semana',
+    ajuda: 'Vale para todas as sessões do núcleo: a semana (de segunda a domingo) com mais sessões que o máximo vira alerta, e o Gerar evita sugerir sessão nela. Duas sessões no mesmo dia contam como uma; a Sessão Regional não conta.',
+    alvo: 'nenhum',
+    campos: [{ chave: 'maximo', rotulo: 'Máximo de sessões na semana', tipo: 'numero', min: 1, max: 7 }],
+    padrao: () => ({ maximo: 2 }),
+  },
   evento_regional: {
     nome: 'Evento regional no mesmo dia',
     ajuda: 'Sessão do núcleo no mesmo dia de um evento ou de uma sessão regional vira alerta, e o Gerar evita sugerir sessão nesses dias. Informação regional (aniversário de núcleo, aviso) não conta.',
