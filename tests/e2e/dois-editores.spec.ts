@@ -87,12 +87,15 @@ test('dois editores: a fila velha não ressuscita o descartado, e o registro exc
   await expect(b.getByLabel('Título')).toHaveValue(alterar, { timeout: 30_000 });
   await b.getByLabel('Título').fill(`${alterar} por B`);
   await b.getByRole('button', { name: 'Salvar' }).click();
-  await expect(b.getByText('Registro salvo.')).toBeVisible({ timeout: 30_000 });
+  // espera o que B gravou chegar ao banco e B sair do formulário. O aviso "Registro salvo." fica só 3 segundos na
+  // tela e, com a máquina ocupada, a bateria completa às vezes não o via (falhou assim duas vezes em 30-31/12/2026)
+  const titulo = async () => (await admin.from('registros').select('titulo').eq('id', id(alterar)).single()).data!.titulo;
+  await expect.poll(titulo, { timeout: 30_000 }).toBe(`${alterar} por B`);
+  await expect(b.getByLabel('Título')).toHaveCount(0, { timeout: 30_000 });
 
   await a.getByLabel('Título').fill(`${alterar} por A`);
   await a.getByRole('button', { name: 'Salvar' }).click();
   await expect(a.getByText(/Este registro foi alterado por outra pessoa/)).toBeVisible({ timeout: 30_000 });
-  const titulo = async () => (await admin.from('registros').select('titulo').eq('id', id(alterar)).single()).data!.titulo;
   expect(await titulo()).toBe(`${alterar} por B`);
   await expect(a.getByRole('button', { name: 'Recarregar' })).not.toHaveClass(/secundario/);
   await expect(a.getByRole('button', { name: 'Sobrescrever' })).toHaveClass(/secundario/);
@@ -107,7 +110,8 @@ test('dois editores: a fila velha não ressuscita o descartado, e o registro exc
   await expect(b.getByLabel('Título')).toHaveValue(`${alterar} por B`, { timeout: 30_000 });
   await b.getByLabel('Título').fill(`${alterar} por B 2`);
   await b.getByRole('button', { name: 'Salvar' }).click();
-  await expect(b.getByText('Registro salvo.')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(titulo, { timeout: 30_000 }).toBe(`${alterar} por B 2`);
+  await expect(b.getByLabel('Título')).toHaveCount(0, { timeout: 30_000 });
   await a.getByLabel('Título').fill(`${alterar} por A`);
   await a.getByRole('button', { name: 'Salvar' }).click();
   await a.getByRole('button', { name: 'Sobrescrever' }).click({ timeout: 30_000 });

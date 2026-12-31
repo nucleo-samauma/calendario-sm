@@ -928,3 +928,20 @@ dialog.confirmacao .texto { max-height: 60vh; overflow-y: auto; }
   .gavetas .lista-do-mes .linhas { overflow: visible; }
 }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) { :root { --gavetas: 240px; } }
+
+/* ---------- Sessão: estrela de 5 pontas no lugar da bolinha (pedido do dono, 31/12/2026) ----------
+   Em todo lugar onde um registro ou um tipo leva a bolinha da cor: a grade do celular, as listas e os filtros.
+   A estrela é um recorte (máscara) sobre a mesma cor; a sessão a confirmar leva a estrela vazada, como a bolinha vazada. */
+:root {
+  --estrela: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 .9L14.88 8.44L22.94 8.85L16.66 13.91L18.76 21.7L12 17.3L5.24 21.7L7.34 13.91L1.06 8.85L9.12 8.44z'/%3E%3C/svg%3E");
+  --estrela-vazada: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2.6' stroke-linejoin='round' d='M12 2.6L14.47 9L21.32 9.37L15.99 13.7L17.76 20.33L12 16.6L6.24 20.33L8.01 13.7L2.68 9.37L9.53 9z'/%3E%3C/svg%3E");
+}
+.ponto.sessao, .registro.sessao .meta .tipo::before, .registro.sessao.mesmo-tipo .titulo::before {
+  width: 13px; height: 13px; border-radius: 0;
+  -webkit-mask: var(--estrela) center / contain no-repeat; mask: var(--estrela) center / contain no-repeat; }
+.registro.sessao.mesmo-tipo .titulo::before { vertical-align: -.02em; margin-right: .35rem; }
+.filtros-painel .ponto.sessao { width: 13px; height: 13px; }
+.pontos { align-items: center; }
+.pontos .ponto.sessao { width: 11px; height: 11px; }
+.pontos .ponto.sessao.pendente { background: var(--c); box-shadow: none;
+  -webkit-mask-image: var(--estrela-vazada); mask-image: var(--estrela-vazada); }

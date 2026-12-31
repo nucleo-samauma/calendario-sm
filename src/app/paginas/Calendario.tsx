@@ -457,7 +457,7 @@ export default function Calendario() {
                   })}
                   <span className="pontos" aria-hidden>
                     {regs.slice(0, 4).map((r) => (
-                      <span key={r.id} className={`ponto${ehPendente(r) ? ' pendente' : ''}`}
+                      <span key={r.id} className={`ponto${ehPendente(r) ? ' pendente' : ''}${classificar(porTipo.get(r.tipo_id), r.origem).endsWith('_sessao') ? ' sessao' : ''}`}
                         style={cor(corDoRegistro(r, porTipo.get(r.tipo_id)))} />
                     ))}
                     {regs.length > 4 && <span className="mais">+</span>}

@@ -6,7 +6,7 @@ import { decidirPendentes, listarConfirmadosDoTipo, listarPendentes, tamanhoDaFi
 import { DIAS_SEMANA_CURTOS, NOMES_MESES, deISO, diaDaSemana, formatarDataCurta } from '../../dominio/datas';
 import { proximos } from '../../dominio/lista';
 import type { Registro, TipoRegistro } from '../../dominio/tipos';
-import { corDoRegistro } from '../../dominio/visual';
+import { corDoRegistro, ehSessao } from '../../dominio/visual';
 import { plural } from '../../dominio/plural';
 import { listarPremissas } from '../../dados/premissas';
 import { escolhasDeCasal, motivoSemTitulo, tipoCasal } from '../../dominio/pendentes';
@@ -246,7 +246,7 @@ export default function Pendentes() {
                   const mesmoNome = nomeTipo === r.titulo;
                   const motivo = motivoSemTitulo(r.titulo, r.descricao, tipoDe(r.tipo_id)?.nome);
                   return (
-                    <div key={r.id} className={`pendente-linha registro${mesmoNome ? ' mesmo-tipo' : ''}`} style={estilo}>
+                    <div key={r.id} className={`pendente-linha registro${mesmoNome ? ' mesmo-tipo' : ''}${ehSessao(tipoDe(r.tipo_id), r.origem) ? ' sessao' : ''}`} style={estilo}>
                       <label className="alvo-toque">
                         <input type="checkbox" checked={selecionados.has(r.id)} onChange={() => alternar(r.id)}
                           aria-label={`Selecionar ${r.titulo} em ${dataCurta}`} />

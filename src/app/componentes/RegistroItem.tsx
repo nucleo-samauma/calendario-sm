@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { DIAS_SEMANA_CURTOS, deISO, diaDaSemana } from '../../dominio/datas';
 import { rotuloDistancia } from '../../dominio/lista';
-import { corDoRegistro, ehPendente } from '../../dominio/visual';
+import { corDoRegistro, ehPendente, ehSessao } from '../../dominio/visual';
 import type { DataISO, Registro, TipoRegistro } from '../../dominio/tipos';
 
 /**
@@ -40,7 +40,7 @@ export default function RegistroItem({ registro: r, tipo, hoje, aoClicar, semDat
       </span>
     </>
   );
-  const classe = `registro${info ? ' info' : ''}${pendente ? ' pendente' : ''}${semData ? ' sem-data' : ''}${mesmoNome ? ' mesmo-tipo' : ''}`;
+  const classe = `registro${info ? ' info' : ''}${ehSessao(tipo, r.origem) ? ' sessao' : ''}${pendente ? ' pendente' : ''}${semData ? ' sem-data' : ''}${mesmoNome ? ' mesmo-tipo' : ''}`;
   const estilo = { '--c': corDoRegistro(r, tipo) } as CSSProperties;
   const dica = pendente && semEtiqueta ? 'A confirmar' : undefined;
   return aoClicar

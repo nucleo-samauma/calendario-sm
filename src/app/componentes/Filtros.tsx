@@ -17,12 +17,12 @@ export default function Filtros({ tipos, filtro, aoMudar, embutido = false, avis
   const familias = agruparTipos(tipos);
   const todos = tipos.map((t) => t.id);
   const marcados = todos.filter((id) => !filtro.tiposOcultos.has(id)).length;
-  const pilula = (t: TipoRegistro, cor: string) => {
+  const pilula = (t: TipoRegistro, cor: string, sessao = false) => {
     const oculto = filtro.tiposOcultos.has(t.id);
     return (
       <label key={t.id} className={oculto ? 'oculto' : ''}>
         <input type="checkbox" checked={!oculto} onChange={() => aoMudar(marcarTipos(filtro, [t.id], oculto))} />
-        <span className="ponto" style={{ background: cor }} aria-hidden />
+        <span className={`ponto${sessao ? ' sessao' : ''}`} style={{ background: cor }} aria-hidden />
         {t.nome}
       </label>
     );
@@ -58,8 +58,8 @@ export default function Filtros({ tipos, filtro, aoMudar, embutido = false, avis
             </legend>
             {f.titulos ? f.grupos.map((g) => (
               <div key={g.chave} className="tom">
-                <span className="tom-titulo"><span className="ponto" style={{ background: g.cor }} aria-hidden />{g.grupo}</span>
-                <div className="tipos" role="group" aria-label={`${f.nome}: ${g.grupo}`}>{g.tipos.map((t) => pilula(t, g.cor))}</div>
+                <span className="tom-titulo"><span className={`ponto${g.chave.endsWith('_sessao') ? ' sessao' : ''}`} style={{ background: g.cor }} aria-hidden />{g.grupo}</span>
+                <div className="tipos" role="group" aria-label={`${f.nome}: ${g.grupo}`}>{g.tipos.map((t) => pilula(t, g.cor, g.chave.endsWith('_sessao')))}</div>
               </div>
             )) : (
               // "Outros" (lua e feriado): um tipo por tom, então sem títulos e tudo numa linha só

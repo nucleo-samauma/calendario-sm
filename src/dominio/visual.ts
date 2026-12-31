@@ -44,6 +44,10 @@ export function classificar(tipo: TipoParaCor | undefined, origem?: Registro['or
   return tipo?.e_sessao ? 'nucleo_sessao' : info ? 'nucleo_informacao' : 'nucleo_evento';
 }
 
+/** É sessão (do núcleo ou da região)? Nas telas a sessão leva uma estrela no lugar da bolinha. */
+export const ehSessao = (tipo: TipoParaCor | undefined, origem?: Registro['origem']): boolean =>
+  classificar(tipo, origem).endsWith('_sessao');
+
 /** Cor de um tipo, para a legenda e para as listas de tipos (sem olhar a origem de um registro). */
 export const corDoTipo = (tipo: TipoParaCor | undefined): string => PALETA[classificar(tipo)];
 

@@ -81,6 +81,17 @@ describe('lista do mês ao lado do calendário', () => {
     expect(linhas()[0].className).not.toContain('pendente');
   });
 
+  it('sessão leva a estrela (classe sessao) na lista e na grade; informação e o resto ficam com a bolinha', async () => {
+    telaLarga(true);
+    await abrir();
+    // 1 Escala, 8 Lua Nova, 15 Escala (a confirmar), 20 Instrutiva
+    expect(linhas().map((l) => l.classList.contains('sessao'))).toEqual([true, false, true, true]);
+    const pontos = (dia: string) => [...document.querySelectorAll(`.grade [data-dia="${dia}"] .ponto`)].map((p) => p.className);
+    expect(pontos('2031-03-01')).toEqual(['ponto sessao']);
+    expect(pontos('2031-03-15')).toEqual(['ponto pendente sessao']);
+    expect(pontos('2031-03-08')).toEqual(['ponto']);
+  });
+
   it('filtro em cima do cartão: Evento, Informação ou Tudo', async () => {
     telaLarga(true);
     await abrir();
