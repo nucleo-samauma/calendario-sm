@@ -282,3 +282,17 @@ describe('Cancelar e Voltar com alterações perguntam antes (auditoria 8)', () 
     expect(pergunta()).toBe('Descartar as alterações?');
   });
 });
+
+describe('campo de número', () => {
+  it('ao receber o foco, o valor fica selecionado: o número digitado troca o que estava (o 3 não vira "23")', async () => {
+    await abrir('/premissas/nova');
+    const modelo = [...document.querySelectorAll('button.modelo')].find((b) => b.textContent!.includes('Máximo de sessões por semana'))!;
+    await clicar(modelo);
+    const campo = document.querySelector('input[aria-label="Máximo de sessões na semana"]') as HTMLInputElement;
+    expect(campo.value).toBe('2');
+    expect([campo.min, campo.max]).toEqual(['1', '7']);
+    const selecionar = vi.spyOn(campo, 'select');
+    await act(async () => { campo.focus(); });
+    expect(selecionar).toHaveBeenCalled();
+  });
+});

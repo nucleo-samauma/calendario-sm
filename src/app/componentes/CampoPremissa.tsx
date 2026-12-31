@@ -81,7 +81,10 @@ function Controle({ campo, valor, tipos, aoMudar }: Props) {
       );
     case 'numero':
       return (
-        <input type="number" aria-label={rotulo} min={campo.min} max={campo.max} step={1}
+        // ao tocar, o valor fica selecionado: o número digitado substitui o que está no campo. Sem isso o 3 entrava ao
+        // lado do 2, virava "23" e o navegador recusava como acima do limite (relato do dono, 31/12/2026)
+        <input type="number" inputMode="numeric" aria-label={rotulo} min={campo.min} max={campo.max} step={1}
+          onFocus={(e) => e.currentTarget.select()}
           value={typeof valor === 'number' ? valor : ''}
           onChange={(e) => aoMudar(e.target.value === '' ? undefined : Number(e.target.value))} />
       );
