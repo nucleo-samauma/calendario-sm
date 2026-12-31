@@ -298,10 +298,11 @@ export default function Calendario() {
   const deitado = useCelularDeitado();
   const celular = useTelaDeCelular() || deitado;
   const [gaveta, setGaveta] = useState<'menu' | 'lista'>('lista');
-  // os anos da escolha: de 3 antes a 5 depois de hoje, e sempre o ano que está na tela
+  // os anos da escolha (pedido do dono, 31/12/2026): do ano anterior ao de hoje até 3 anos à frente. O ano que está
+  // na tela entra sempre, mesmo fora da faixa (chega-se lá deslizando ou por um link), senão o campo ficaria sem valor
   const anoDeHoje = deISO(hoje).ano;
   const anosDaEscolha = useMemo(() => {
-    const anos = Array.from({ length: 9 }, (_, i) => anoDeHoje - 3 + i);
+    const anos = Array.from({ length: 5 }, (_, i) => anoDeHoje - 1 + i);
     return anos.includes(ano) ? anos : [...anos, ano].sort((a, b) => a - b);
   }, [anoDeHoje, ano]);
   const semGrade = bloqueado && nivel?.horizonte_meses != null;

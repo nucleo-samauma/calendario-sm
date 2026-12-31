@@ -64,7 +64,7 @@ async function abrir(): Promise<void> {
 }
 
 describe('escolha de mês e de ano no celular', () => {
-  it('o título mostra o mês e o ano da tela, com os 12 meses e os anos em volta de hoje', async () => {
+  it('o título mostra o mês e o ano da tela, com os 12 meses e os anos do anterior a 3 à frente', async () => {
     largura(true);
     await abrir();
     expect(campo('Mês')!.value).toBe('3');
@@ -72,11 +72,9 @@ describe('escolha de mês e de ano no celular', () => {
     expect(campo('Ano')!.value).toBe('2031');
     const anos = [...campo('Ano')!.options].map((o) => Number(o.textContent));
     const hoje = deISO(hojeBrasil()).ano;
-    expect(anos).toContain(hoje - 3);
-    expect(anos).toContain(hoje + 5);
-    // o ano da tela entra na lista mesmo fora da faixa, e em ordem
-    expect(anos).toContain(2031);
-    expect(anos).toEqual([...anos].sort((a, b) => a - b));
+    // do ano anterior a 3 anos à frente, e mais nada; o ano da tela entra mesmo fora da faixa, e em ordem
+    const faixa = [hoje - 1, hoje, hoje + 1, hoje + 2, hoje + 3];
+    expect(anos).toEqual([...new Set([...faixa, 2031])].sort((a, b) => a - b));
   });
 
   it('escolher o mês e depois o ano leva a grade para lá', async () => {
